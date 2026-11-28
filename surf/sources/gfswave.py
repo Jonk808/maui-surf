@@ -3,6 +3,9 @@
 Each 6-hourly cycle publishes `gfswave.tCCz.bull_tar` with one text bulletin per
 output point. Rows give day/hour, total Hs, and up to six tracked partitions
 (Hs, Tp, dir); a leading '*' marks a partition under active wind forcing.
+The bulletin's dir is the direction waves travel TOWARD (oceanographic). Verified
+2026-11-28 against buoys 51001/51201: model 158 deg vs observed 338 deg, so we
+convert to the direction waves come FROM, like every other source here.
 Live runs come from NOMADS (~10 days kept); older runs from NOAA's Open Data
 bucket on AWS, which is what makes a 24/48/72 h backtest possible.
 """
@@ -54,7 +57,7 @@ def parse_bulletin(text: str, cycle: datetime | None = None) -> list[dict]:
         for cell in r.group(6).split("|"):
             pm = _PART.search(cell)
             if pm:
-                parts.append({"hs": float(pm.group(2)), "tp": float(pm.group(3)), "dp": float(pm.group(4)),
+                parts.append({"hs": float(pm.group(2)), "tp": float(pm.group(3)), "dp": (float(pm.group(4)) + 180.0) % 360.0,
                               "windsea": pm.group(1) == "*"})
         rows.append({"valid": valid, "lead_h": int((valid - cycle).total_seconds() // 3600),
                      "hs": float(r.group(3)), "n": int(r.group(4)), "parts": parts})

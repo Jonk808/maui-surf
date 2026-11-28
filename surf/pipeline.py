@@ -253,6 +253,7 @@ def score(db, start=None, end=None):
 def _train_scores(db, stn, obs, win):
     """Match the observed dominant swell train to the nearest model partition (24 h lead)."""
     errs = {"hs": [], "tp": [], "dp": []}
+    raw_dir = []  # unfiltered: biggest model train vs biggest observed swell, catches convention errors
     for issued, valid, parts in db.execute(
             "SELECT issued, valid, parts FROM ref_forecast WHERE station=? AND lead_h BETWEEN 23 AND 25", (stn,)):
         vt = datetime.fromisoformat(valid.replace("Z", "+00:00"))
@@ -268,6 +269,8 @@ def _train_scores(db, stn, obs, win):
         mp = json.loads(parts)
         if not mp:
             continue
+        big = max(mp, key=lambda p: p["hs"])
+        raw_dir.append((big["dp"] - ob["dp"] + 180) % 360 - 180)
         cost = lambda p: abs(math.log(p["tp"] / ob["tp"])) / 0.15 + abs((p["dp"] - ob["dp"] + 180) % 360 - 180) / 30
         m = min(mp, key=cost)
         if cost(m) > 4:
@@ -279,8 +282,11 @@ def _train_scores(db, stn, obs, win):
     for k, v in errs.items():
         if len(v) >= 3:
             out[k] = {"bias": round(stats.fmean(v), 2), "rmse": round(math.sqrt(stats.fmean([x * x for x in v])), 2)}
-    if out.get("dp") and abs(out["dp"]["bias"]) > 120:
-        out["warning"] = "median direction error ~180 deg: check direction convention"
+    if raw_dir:
+        med = sorted(raw_dir)[len(raw_dir) // 2]
+        out["unmatched_dir_median"] = round(med, 1)
+        if abs(med) > 120:
+            out["warning"] = f"median direction error {med:+.0f} deg between biggest model and observed swell: direction convention?"
     return out
 
 

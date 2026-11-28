@@ -34,7 +34,8 @@ def test_bulletin_parse_month_rollover():
     assert rows[2]["valid"] == datetime(2026, 12, 1, 0, tzinfo=timezone.utc)
     p = rows[0]["parts"]
     assert p[0]["windsea"] and not p[1]["windsea"]
-    assert p[1] == {"hs": 1.24, "tp": 13.6, "dp": 318.0, "windsea": False}
+    # bulletin dir is "travelling toward": 318 in the file = swell coming FROM 138
+    assert p[1] == {"hs": 1.24, "tp": 13.6, "dp": 138.0, "windsea": False}
     assert len(rows[1]["parts"]) == 2
 
 
