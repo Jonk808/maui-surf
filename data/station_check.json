@@ -1,0 +1,116 @@
+{
+ "checked": "2026-11-28T10:31:25Z",
+ "buoys": {
+  "51205": {
+   "name_cfg": "Pauwela, Maui",
+   "ndbc_title": "Station 51205 - Pauwela, Maui, HI (187)",
+   "ndbc_latlon": [
+    21.018,
+    -156.421
+   ],
+   "ndbc_last_obs": "2026-10-13T18:56:00Z",
+   "cdip_last_obs": null,
+   "in_gfswave_bulletins": true
+  },
+  "51001": {
+   "name_cfg": "NW Hawaii One (NDBC)",
+   "ndbc_title": "Station 51001  (LLNR 28006)  - NORTHWESTERN HAWAII ONE - 188 NM NW of Kauai Island, HI",
+   "ndbc_latlon": [
+    24.475,
+    -162.03
+   ],
+   "ndbc_last_obs": "2026-11-28T09:50:00Z",
+   "in_gfswave_bulletins": true
+  },
+  "51201": {
+   "name_cfg": "Waimea Bay, Oahu",
+   "ndbc_title": "Station 51201 - Waimea Bay, HI (106)",
+   "ndbc_latlon": [
+    21.671,
+    -158.118
+   ],
+   "ndbc_last_obs": "2026-11-28T09:56:00Z",
+   "cdip_last_obs": null,
+   "in_gfswave_bulletins": true
+  },
+  "51213": {
+   "name_cfg": "Kaumalapau Southwest, Lanai",
+   "ndbc_title": "Station 51213 - Kaumalapau Southwest, Lanai, HI (239)",
+   "ndbc_latlon": [
+    20.75,
+    -157.002
+   ],
+   "ndbc_last_obs": null,
+   "cdip_last_obs": null,
+   "in_gfswave_bulletins": true
+  },
+  "51212": {
+   "name_cfg": "Barbers Point (Kalaeloa), Oahu",
+   "ndbc_title": "Station 51212 - Barbers Point, Kalaeloa, HI (238)",
+   "ndbc_latlon": [
+    21.323,
+    -158.149
+   ],
+   "ndbc_last_obs": "2026-11-12T03:30:00Z",
+   "cdip_last_obs": null,
+   "in_gfswave_bulletins": true
+  }
+ },
+ "other": {
+  "gfswave_cycle": "2026-11-28T00:00:00Z",
+  "gfswave_points_total": 918,
+  "gfswave_hawaii_points": [
+   "51000",
+   "51001",
+   "51002",
+   "51003",
+   "51004",
+   "51028",
+   "51100",
+   "51101",
+   "51200",
+   "51201",
+   "51202",
+   "51203",
+   "51204",
+   "51205",
+   "51206",
+   "51207",
+   "51208",
+   "51209",
+   "51210",
+   "51211",
+   "51212",
+   "51213"
+  ],
+  "coops_1615680": true,
+  "metar_PHOG": "METAR PHOG 280954Z AUTO 08006KT 10SM FEW041 FEW060 19/16 A3008 RMK AO2 SLP192 T01940156 402610189 TSNO",
+  "ww3_hawaii": {
+   "exists": true,
+   "time_coverage_end": "2026-12-04T18:00:00Z",
+   "variables": [
+    "Tdir",
+    "Tper",
+    "Thgt",
+    "sdir",
+    "sper",
+    "shgt",
+    "wdir",
+    "wper",
+    "whgt"
+   ]
+  },
+  "swan_maui": {
+   "exists": true,
+   "time_coverage_end": "2026-12-04T18:00:00Z",
+   "variables": [
+    "mdir",
+    "mper",
+    "pdir",
+    "pper",
+    "shgt"
+   ]
+  },
+  "nws_srf_latest": "2026-11-28T01:34:00+00:00"
+ }
+}
