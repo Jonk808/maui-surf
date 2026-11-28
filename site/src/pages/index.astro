@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import WindowRose from '../components/WindowRose.astro';
+import Featured from '../components/Featured.astro';
 import { site, u, range, levelClass, hstFull, isOff } from '../lib/data';
 const n = site.buoys?.['51205'];
 const jsonld = {
@@ -32,6 +33,7 @@ const jsonld = {
       );
     })}
   </ul>
+  <Featured />
   <div class="two">
     <section>
       <h2>Buoys right now</h2>

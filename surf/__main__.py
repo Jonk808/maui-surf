@@ -178,6 +178,12 @@ def cmd_live(a):
         for shore, (lo, hi) in extra["srf"]["maui"].items():
             db.execute("INSERT OR IGNORE INTO nws_srf VALUES(?,?,?,?,?)", (srf["issued"], shore, lo, hi, srf["id"]))
     _pull_reports(db)
+    http.note('live: featured post')
+    from . import featured
+    _pull_submissions()
+    today, fstatus = featured.pick_today(db, spots, str(ROOT / "config/featured.yaml"))
+    extra["featured"] = {"today": today, "status": fstatus, "history": featured.history(db, 30)}
+    http.note(f"featured: {fstatus}")
     items, srcs = news.collect(str(ROOT / "config/news.yaml"))
     extra["news"], extra["news_sources"] = items, srcs
     sc = score(db, now - timedelta(days=30), now)
@@ -245,6 +251,27 @@ def cmd_diagnose(a):
     print("\nraw swdir head:\n" + "\n".join((raw or "").splitlines()[:3])[:600])
     raw = http.get(f"https://www.ndbc.noaa.gov/data/realtime2/{a.stations[0]}.swr1", ttl=0)
     print("raw swr1 head:\n" + "\n".join((raw or "").splitlines()[:3])[:600])
+
+
+def _pull_submissions():
+    """Photographer submissions from the Worker (/submissions) are appended to the
+    featured queue in config/featured.yaml for this run, oldest first."""
+    import os
+    url = os.environ.get("REPORTS_URL")
+    if not url:
+        return
+    j = http.get_json(url.rstrip("/") + "/submissions", ttl=0, headers={"Authorization": "Bearer " + os.environ.get("REPORTS_TOKEN", "")})
+    subs = (j or {}).get("submissions", [])
+    if not subs:
+        return
+    import yaml
+    p = ROOT / "config/featured.yaml"
+    cfg = yaml.safe_load(p.read_text()) or {}
+    have = {q["url"] for q in cfg.get("queue") or []}
+    for s_ in subs:
+        if s_["url"] not in have:
+            cfg.setdefault("queue", []).append({"url": s_["url"], "spot": s_.get("spot"), "note": "submitted by the photographer"})
+    p.write_text(yaml.safe_dump(cfg, sort_keys=False))
 
 
 def cmd_exposure(a):

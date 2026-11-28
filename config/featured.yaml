@@ -1,0 +1,27 @@
+# Daily featured post (surfer / windsurfer / foiler on Maui).
+#
+# Posts are shown with Meta's official embed (oEmbed, tokenless since 2026-06-15): the image
+# stays on Instagram/Facebook, credited to its author, and disappears here if they delete it.
+# Nothing is downloaded or re-hosted. One pick per Hawaii day, never repeated.
+#
+# Order of preference each day:
+#   1. `queue` - post URLs you (or photographers who submitted them) added. Oldest first.
+#   2. Instagram hashtag search - automatic, needs IG_USER_ID + IG_TOKEN secrets from a Meta app
+#      approved for "Instagram Public Content Access" (see docs/featured-posts.md). Max 30
+#      unique hashtags per rolling 7 days, so keep this list short.
+#   3. Nothing found -> the site features the day's best forecast call instead.
+
+queue: []
+#  - url: https://www.instagram.com/p/XXXXXXXXXXX/
+#    spot: hookipa          # optional, links the post to a spot page
+#    note: "Submitted by the photographer"
+
+hashtags: [mauisurfcheck, hookipa, peahi, honoluabay, kanaha, mauiwindsurfing, mauisurf, mauisurfing, mauifoil]
+
+# A candidate's caption must mention at least one of these (keeps out sunsets and food).
+must_mention: [surf, windsurf, foil, wing, wave, swell, barrel, kite, jaws, peahi, hookipa, "ho'okipa", honolua, kanaha, sail]
+
+max_age_days: 3
+
+# Authors who asked not to be featured. Matched against the embed's author name.
+blocklist: []

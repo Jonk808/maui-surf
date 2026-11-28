@@ -1,0 +1,36 @@
+---
+// Today's featured post. The embed markup comes from Meta's oEmbed; embed.js loads only
+// when the card scrolls into view, so the page stays fast and nothing is re-hosted here.
+import { site, u, range } from '../lib/data';
+const f: any = (site as any).featured?.today;
+const spots: any[] = site.spots;
+const spot = f?.spot ? spots.find((s) => s.slug === f.spot) : null;
+const best = [...spots].filter((s) => s.days?.[0] && s.days[0].face_ft[1] > 0)
+  .sort((a, b) => b.days[0].face_ft[1] - a.days[0].face_ft[1])[0];
+const credit = f ? (f.author ? `${f.author} on ${f.provider}` : f.provider) : '';
+const script = f?.provider?.toLowerCase().includes('facebook')
+  ? 'https://connect.facebook.net/en_US/sdk.js#xfbml=1&version=v25.0' : 'https://www.instagram.com/embed.js';
+---
+<section class="featured" aria-labelledby="feat-h">
+  {f ? (
+    <>
+      <h2 id="feat-h">Today on the water</h2>
+      <p class="small muted">{credit}{spot && <>{', at '}<a href={u(`spots/${spot.slug}/`)}>{spot.name}</a></>}{'. Shown from the original post; '}<a href={f.url}>open it on {f.provider}</a>.</p>
+      <div class="embed" data-src={script}><div class="embed-src" hidden set:html={f.html}></div><div class="embed-hold"><a href={f.url}>View the post on {f.provider}</a></div></div>
+    </>
+  ) : best ? (
+    <>
+      <h2 id="feat-h">Call of the day</h2>
+      <p><a href={u(`spots/${best.slug}/`)}>{best.name}</a>: {range(best.days[0].face_ft)} ft face{best.days[0].primary ? ` from a ${best.days[0].primary}` : ''}, {best.days[0].level.toLowerCase()} confidence.</p>
+    </>
+  ) : null}
+  <p class="small"><a href={u('featured/')}>Past features, and how to get your shot featured</a></p>
+</section>
+
+<script is:inline>
+  (function(){var b=document.querySelector('.featured .embed');if(!b)return;
+  function go(){var t=b.querySelector('.embed-src');if(!t)return;var h=t.innerHTML;b.innerHTML=h;
+    var s=document.createElement('script');s.async=true;s.src=b.dataset.src;s.onload=function(){try{window.instgrm&&instgrm.Embeds.process()}catch(e){}};document.body.appendChild(s);}
+  function watch(){if(!('IntersectionObserver' in window)){go();return;}var o=new IntersectionObserver(function(e){if(e[0].isIntersecting){o.disconnect();go();}},{rootMargin:'200px'});o.observe(b);}
+  if(document.readyState==='complete')watch();else addEventListener('load',watch);})();
+</script>

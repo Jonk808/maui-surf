@@ -34,6 +34,9 @@ jobs:
         env:
           REPORTS_URL: ${{ vars.REPORTS_URL }}
           REPORTS_TOKEN: ${{ secrets.REPORTS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          META_OEMBED_TOKEN: ${{ secrets.META_OEMBED_TOKEN }}
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: site/package-lock.json }
       - run: npm ci && npm run build

@@ -1,0 +1,38 @@
+---
+import Base from '../layouts/Base.astro';
+import { site, u, hst } from '../lib/data';
+const hist: any[] = (site as any).featured?.history ?? [];
+const spots = site.spots;
+const name = (slug: string) => spots.find((s) => s.slug === slug)?.name;
+const submitUrl = import.meta.env.PUBLIC_REPORTS_URL || '';
+---
+<Base title="Featured Maui surf and windsurf shots" description="One post a day of someone riding Maui's waves, shown from the photographer's own Instagram or Facebook post." path="featured/">
+  <h1 style="margin-top:2rem">Featured shots</h1>
+  <p>Each day the home page features one public post of someone surfing, windsurfing or foiling on Maui. It's shown with Instagram's or Facebook's own embed and credited to the person who posted it. Delete the post and it disappears here too.</p>
+  {hist.length ? (
+    <ul class="news-list">
+      {hist.map((h) => <li><span class="small muted">{hst(h.day + 'T12:00:00Z', { weekday: 'short', month: 'short', day: 'numeric' })}</span> <a href={h.url}>{h.author || 'Post'} on {h.provider}</a>{h.spot ? `, ${name(h.spot)}` : ''}</li>)}
+    </ul>
+  ) : <p>No features yet.</p>}
+  <h2>Get your shot featured</h2>
+  {submitUrl ? (
+    <form class="report" id="submit" data-url={submitUrl}>
+      <label for="sub-url">Link to your public Instagram or Facebook post</label>
+      <input id="sub-url" name="url" type="url" required placeholder="https://www.instagram.com/p/…" style="width:100%;padding:.5rem;margin:.4rem 0 .8rem;font:inherit" />
+      <label for="sub-spot">Where</label>
+      <select id="sub-spot" name="spot" style="display:block;margin:.4rem 0 .8rem;font:inherit;padding:.4rem"><option value="">Somewhere else on Maui</option>{spots.map((s) => <option value={s.slug}>{s.name}</option>)}</select>
+      <label><input type="checkbox" name="own" required /> I took this or I'm in it, and I'm happy for it to be featured</label>
+      <p><button type="submit">Submit post</button></p>
+      <p class="small muted" id="sub-msg" aria-live="polite"></p>
+    </form>
+  ) : <p>Submissions open once the report service is connected. Until then, the daily pick comes from the curated queue.</p>}
+  <p class="small muted">Want a post taken down? Delete or hide it, or <a href="https://github.com/Jonk808/maui-surf/issues">open an issue</a> and it goes on the blocklist.</p>
+
+  <script is:inline>
+    (function(){var f=document.getElementById('submit');if(!f)return;var m=document.getElementById('sub-msg');
+    f.addEventListener('submit',function(e){e.preventDefault();m.textContent='Sending…';
+      fetch(f.dataset.url.replace(/\/$/,'')+'/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:f.url.value.trim(),spot:f.spot.value,own:f.own.checked})})
+      .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||r.status);m.textContent='Submitted. It joins the queue for an upcoming day.';f.reset();});})
+      .catch(function(err){m.textContent='Not submitted: '+err.message;});});})();
+  </script>
+</Base>

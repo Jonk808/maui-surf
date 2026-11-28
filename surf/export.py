@@ -91,7 +91,7 @@ def write(db, extra: dict, scores: dict):
         })
     site = {"generated": _iso(datetime.now(timezone.utc)), "spots": site_spots,
             "buoys": extra.get("buoys", {}), "tides": extra.get("tides", []), "metar": extra.get("metar", [])[:6],
-            "srf": extra.get("srf"), "refs": extra.get("refs"), "model_check": extra.get("model_check"), "station_check": extra.get("station_check")}
+            "srf": extra.get("srf"), "refs": extra.get("refs"), "featured": extra.get("featured"), "model_check": extra.get("model_check"), "station_check": extra.get("station_check")}
     (OUT / "site.json").write_text(json.dumps(site, indent=1, default=str))
     (OUT / "scores.json").write_text(json.dumps(scores, indent=1, default=str))
     (OUT / "news.json").write_text(json.dumps({"items": extra.get("news", []), "sources": extra.get("news_sources", [])}, indent=1, default=str))

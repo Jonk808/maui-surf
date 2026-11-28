@@ -48,3 +48,5 @@ Live site: https://jonk808.github.io/maui-surf/
 - [docs/verification-report.md](docs/verification-report.md): 30-day backtest (written by Actions)
 - [docs/weak-spots.md](docs/weak-spots.md): where the transform is weakest, and why
 - [docs/data-limits.md](docs/data-limits.md): where the free data runs out
+- [docs/featured-posts.md](docs/featured-posts.md): the daily featured post and its setup
+- [docs/feature-ideas.md](docs/feature-ideas.md): researched feature roadmap

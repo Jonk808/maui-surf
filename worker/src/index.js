@@ -29,6 +29,26 @@ export default {
         .bind(id, b.spot, t.toISOString(), ft, String(b.label || '').slice(0, 12), null, String(b.note || '').slice(0, 280), now.toISOString(), ip).run();
       return json({ ok: true, id }, 201, cors);
     }
+    if (url.pathname === '/submit' && req.method === 'POST') {
+      // A photographer offers their own public Instagram/Facebook post for the daily feature.
+      let b;
+      try { b = await req.json(); } catch { return json({ error: 'body must be JSON' }, 400, cors); }
+      const u = String(b.url || '').split('?')[0];
+      const ok = /^https:\/\/(www\.)?instagram\.com\/(p|reel)\/[A-Za-z0-9_-]+\/?$/.test(u) || /^https:\/\/(www\.)?facebook\.com\//.test(u);
+      if (!ok) return json({ error: 'paste the link to one public Instagram or Facebook post' }, 400, cors);
+      if (b.own !== true) return json({ error: 'only submit posts you took or are in' }, 400, cors);
+      const ip = await sha((req.headers.get('CF-Connecting-IP') || '') + new Date().toISOString().slice(0, 10));
+      const n = await env.DB.prepare('SELECT COUNT(*) n FROM submission WHERE ip_hash=? AND received>?').bind(ip, new Date(Date.now() - 86400e3).toISOString()).first();
+      if (n.n >= 3) return json({ error: 'three submissions a day per connection' }, 429, cors);
+      const spot = env.SPOTS.split(',').includes(b.spot) ? b.spot : null;
+      await env.DB.prepare('INSERT OR IGNORE INTO submission VALUES (?,?,?,?)').bind(u, spot, new Date().toISOString(), ip).run();
+      return json({ ok: true }, 201, cors);
+    }
+    if (url.pathname === '/submissions' && req.method === 'GET') {
+      if (req.headers.get('Authorization') !== `Bearer ${env.EXPORT_TOKEN}`) return json({ error: 'unauthorized' }, 401);
+      const { results } = await env.DB.prepare('SELECT url, spot, received FROM submission ORDER BY received LIMIT 500').all();
+      return json({ submissions: results });
+    }
     if (url.pathname === '/export' && req.method === 'GET') {
       if (req.headers.get('Authorization') !== `Bearer ${env.EXPORT_TOKEN}`) return json({ error: 'unauthorized' }, 401);
       const { results } = await env.DB.prepare('SELECT id, spot, time, face_ft, quality, note, received FROM report ORDER BY received DESC LIMIT 5000').all();
