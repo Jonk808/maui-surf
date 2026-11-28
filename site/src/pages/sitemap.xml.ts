@@ -6,6 +6,8 @@ export function GET({ site: origin }: { site: URL }) {
   const urls = [
     { loc: abs('/'), lastmod: site.generated, freq: 'hourly', pri: '1.0' },
     ...site.spots.map((s) => ({ loc: abs(`/spots/${s.slug}/`), lastmod: s.issued || site.generated, freq: 'hourly', pri: '0.9' })),
+    { loc: abs('/wind/'), lastmod: site.generated, freq: 'hourly', pri: '0.9' },
+    { loc: abs('/featured/'), lastmod: site.generated, freq: 'daily', pri: '0.4' },
     { loc: abs('/track-record/'), lastmod: site.generated, freq: 'daily', pri: '0.6' },
     { loc: abs('/news/'), lastmod: site.generated, freq: 'hourly', pri: '0.6' },
     { loc: abs('/method/'), lastmod: '2026-11-28', freq: 'monthly', pri: '0.3' },

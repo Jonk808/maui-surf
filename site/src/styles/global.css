@@ -120,3 +120,7 @@ footer { margin-top: 4rem; border-top: 1px solid var(--line); padding: 1.5rem 0 
 .featured { margin: 2rem 0; }
 .featured .embed { max-width: 540px; min-height: 120px; }
 .embed-hold { border: 1px solid var(--line); padding: 1rem; }
+.days.days3 { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 760px) { .days.days3 .day:nth-child(n+4) { display: block; } }
+.chart-narrow { display: none; }
+@media (max-width: 760px) { .chart-wide { display: none; } .chart-narrow { display: block; } }

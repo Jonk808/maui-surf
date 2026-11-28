@@ -18,6 +18,7 @@ spots:
     gain: 1.0
     offshore: {offshore: [135, 225], side_offshore: [[100, 135], [225, 260]]}
     min_period_s: 7
+    wind: true
     tide: "Low sensitivity. Lefts and rights over shallow lava reef; minus tides expose rocks on the inside at Pavilions."
     notes: "Gets almost every N-NE swell. Trades (ENE) are side-onshore from the right."
     nws_shore: north
@@ -59,6 +60,7 @@ spots:
     gain: 0.8
     offshore: {offshore: [150, 230], side_offshore: [[120, 150], [230, 250]]}
     min_period_s: 7
+    wind: true
     tide: "High. Inside reef is shallow at low tide (foil mast clearance); MLLW < 0.15 m is marginal inside."
     notes: "Outer reef sections (Uppers/Lowers). West Maui blocks WNW. Trades onshore; kite/foil spot by afternoon."
     nws_shore: north

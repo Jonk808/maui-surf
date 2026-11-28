@@ -25,6 +25,10 @@ CREATE TABLE IF NOT EXISTS nws_srf(
   PRIMARY KEY(issued, shore));
 CREATE TABLE IF NOT EXISTS report(
   id TEXT PRIMARY KEY, spot TEXT, time TEXT, face_ft REAL, quality INT, note TEXT, received TEXT);
+CREATE TABLE IF NOT EXISTS wind_forecast(
+  issued TEXT, spot TEXT, valid TEXT, lead_h INT, wspd_kt REAL, gust_kt REAL, wdir REAL,
+  PRIMARY KEY(issued, spot, valid));
+CREATE TABLE IF NOT EXISTS wind_obs(time TEXT PRIMARY KEY, wspd_kt REAL, gust_kt REAL, wdir REAL);
 CREATE INDEX IF NOT EXISTS sf_valid ON spot_forecast(spot, valid);
 CREATE INDEX IF NOT EXISTS rf_valid ON ref_forecast(station, valid);
 """

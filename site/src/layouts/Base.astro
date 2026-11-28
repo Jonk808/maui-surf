@@ -6,7 +6,7 @@ const { title, description, jsonld, path } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).toString();
 const alerts = (await import('../data/news.json')).default.items.filter((i: any) => i.kind === 'advisory' && i.source === 'NWS Honolulu');
 const fonts = [['barlow-semi-condensed-latin-500-normal','Barlow Semi Condensed',500],['barlow-semi-condensed-latin-700-normal','Barlow Semi Condensed',700],['source-sans-3-latin-400-normal','Source Sans 3',400],['source-sans-3-latin-600-normal','Source Sans 3',600]];
-const nav = [['', 'Spots'], ['track-record/', 'Track record'], ['news/', 'Ocean news'], ['method/', 'How it works']];
+const nav = [['', 'Spots'], ['wind/', 'Wind'], ['track-record/', 'Track record'], ['news/', 'Ocean news'], ['method/', 'How it works']];
 ---
 <!doctype html>
 <html lang="en">

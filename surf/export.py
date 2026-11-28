@@ -81,7 +81,7 @@ def write(db, extra: dict, scores: dict):
             wq.append({"time": x["time"], **q})
         site_spots.append({
             "slug": s["slug"], "name": s["name"], "region": s["region"], "lat": s["lat"], "lon": s["lon"],
-            "facing": s["facing"], "gain": s["gain"], "tide": s["tide"], "notes": s["notes"], "nws_shore": s["nws_shore"],
+            "facing": s["facing"], "gain": s["gain"], "wind": bool(s.get("wind")), "tide": s["tide"], "notes": s["notes"], "nws_shore": s["nws_shore"],
             "breaks_cfg": [b["name"] for b in s.get("breaks", [])],
             "issued": issued, "now": now, "hours": hours[:41], "days": daily(hours)[:5], "wind": wq,
             "exposure": expo[s["slug"]], "track": scores.get("spots", {}).get(s["slug"], {}),
@@ -91,7 +91,7 @@ def write(db, extra: dict, scores: dict):
         })
     site = {"generated": _iso(datetime.now(timezone.utc)), "spots": site_spots,
             "buoys": extra.get("buoys", {}), "tides": extra.get("tides", []), "metar": extra.get("metar", [])[:6],
-            "srf": extra.get("srf"), "refs": extra.get("refs"), "featured": extra.get("featured"), "model_check": extra.get("model_check"), "station_check": extra.get("station_check")}
+            "srf": extra.get("srf"), "refs": extra.get("refs"), "featured": extra.get("featured"), "wind": extra.get("wind"), "model_check": extra.get("model_check"), "station_check": extra.get("station_check")}
     (OUT / "site.json").write_text(json.dumps(site, indent=1, default=str))
     (OUT / "scores.json").write_text(json.dumps(scores, indent=1, default=str))
     (OUT / "news.json").write_text(json.dumps({"items": extra.get("news", []), "sources": extra.get("news_sources", [])}, indent=1, default=str))

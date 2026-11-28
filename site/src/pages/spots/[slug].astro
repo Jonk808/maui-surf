@@ -93,6 +93,7 @@ const desc = `${s.name} surf forecast for today and the next 5 days: ${range(tod
       <table>
         <tbody>{wind.map((w: any) => <tr><td>{hstTime(w.time)}</td><td>{w.class}</td><td class="n num">{w.wspd_kt ?? '–'} kt {w.wdir != null ? compass(w.wdir) : ''}</td></tr>)}</tbody>
       </table>
+      {s.wind && <p><a href={u('wind/')}>Windsurf, kite and wing call for {s.name}</a></p>}
       <p class="small muted">NWS gridded forecast at the break. Offshore here is {s.exposure[0].offshore.offshore[0]}–{s.exposure[0].offshore.offshore[1]}° ({compass(s.exposure[0].offshore.offshore[0])} to {compass(s.exposure[0].offshore.offshore[1])}).</p>
     </section>
     <section>

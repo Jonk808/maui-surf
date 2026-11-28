@@ -1,0 +1,101 @@
+---
+import Base from '../layouts/Base.astro';
+import { site, u, compass, hst, hstFull } from '../lib/data';
+const W: any = (site as any).wind ?? { spots: [], diurnal: [], track: {} };
+const now = W.obs_now;
+// chart geometry
+const pl = 34, pr = 8, pt = 8, pb = 26;
+function chart(hours: any[], n = 48, CW = 1000, CH = 220) {
+  const hs = hours.slice(0, n);
+  if (hs.length < 2) return null;
+  const t0 = Date.parse(hs[0].time), t1 = Date.parse(hs[hs.length - 1].time);
+  const ymax = Math.max(30, ...hs.map((h) => h.gust_kt ?? h.wspd_kt ?? 0)) + 2;
+  const x = (t: number) => pl + ((t - t0) / (t1 - t0)) * (CW - pl - pr);
+  const y = (v: number) => pt + (1 - v / ymax) * (CH - pt - pb);
+  const mean = hs.map((h) => `${x(Date.parse(h.time)).toFixed(1)},${y(h.wspd_kt ?? 0).toFixed(1)}`).join(' ');
+  const top = hs.map((h) => `${x(Date.parse(h.time)).toFixed(1)},${y(h.gust_kt ?? h.wspd_kt ?? 0).toFixed(1)}`);
+  const bot = hs.map((h) => `${x(Date.parse(h.time)).toFixed(1)},${y(h.wspd_kt ?? 0).toFixed(1)}`).reverse();
+  const closed = hs.filter((h) => !h.allowed || h.hour >= 19).map((h) => x(Date.parse(h.time)));
+  const step = x(t0 + 3600e3) - x(t0);
+  const noons = hs.filter((h) => h.hour === 12).map((h) => ({ x: x(Date.parse(h.time)), d: hst(h.time, { weekday: 'short' }) }));
+  return { mean, gust: [...top, ...bot].join(' '), y, closed, step, noons, ymax, CW, CH };
+}
+const lines = [[12, 'planing'], [16, ''], [22, 'strong'], [28, '']];
+const typical = (W.diurnal ?? []).filter((d: any) => d.hour >= 7 && d.hour <= 19);
+const tmax = Math.max(25, ...typical.map((d: any) => d.p75));
+const tr = W.track ?? {};
+const jsonld = { '@context': 'https://schema.org', '@type': 'Dataset', name: 'Kanaha and Hoʻokipa wind forecast for windsurfing, kiting and wing foiling',
+  description: 'Hourly wind forecast with sail, kite and wing size calls, scored against Kahului Airport observations.',
+  url: new URL(Astro.url.pathname, Astro.site).toString(), dateModified: site.generated, isAccessibleForFree: true };
+---
+<Base title="Kanaha & Ho'okipa wind today: windsurf, kite and wing forecast" description="Hourly trade-wind forecast for Kanaha and Ho'okipa with sail, kite and wing sizes, the afternoon build, gusts, and how often the planing call was right." path="wind/" jsonld={jsonld}>
+  <h1 style="margin-top:2rem">Wind at Kanaha and Ho'okipa</h1>
+  {now && <p class="sub">Right now at Kahului Airport: <strong class="num">{Math.round(now.wspd_kt)} kt</strong>{now.gust_kt ? `, gusting ${Math.round(now.gust_kt)}` : ''}{now.wdir != null ? ` from the ${compass(now.wdir)}` : ''}. <span class="small muted">Observed {hstFull(now.time)} HST.</span></p>}
+  <p class="small muted">Sails, kites and wings wait until 11 am at both beaches; those hours are greyed out. Sizes assume a rider around 80 kg, so go a size down if you're lighter.</p>
+
+  {W.spots.map((s: any) => { const c = chart(s.hours); const cm = chart(s.hours, 24, 380, 240); return (
+    <section>
+      <h2>{s.name}</h2>
+      <div class="days days3">
+        {s.windows.slice(0, 3).map((d: any) => (
+          <div class="day">
+            <div class="d">{d.label}</div>
+            <div class="h num">{d.peak_kt ?? '–'}<span class="small muted"> kt</span></div>
+            {d.peak_gust && <div class="small muted">gusts {d.peak_gust}</div>}
+            <div class="small">{d.from ? `Planing ${d.from}–${d.to}` : (d.peak_kt >= 8 ? 'No planing window' : 'Too light')}</div>
+            {d.style && <div class="small muted">{d.style}</div>}
+          </div>
+        ))}
+      </div>
+      {[[c, 'chart-wide'], [cm, 'chart-narrow']].map(([c, cls]: any) => c && (
+        <figure class={cls} style="margin:1rem 0">
+          <svg viewBox={`0 0 ${c.CW} ${c.CH}`} width="100%" role="img" aria-label={`${s.name} wind forecast`} style="height:auto;display:block">
+            {c.closed.map((x: number) => <rect x={x - c.step / 2} y={pt} width={c.step} height={c.CH - pt - pb} fill="var(--paper-2)" />)}
+            {lines.map(([v, l]) => <g><line x1={pl} x2={c.CW - pr} y1={c.y(v as number)} y2={c.y(v as number)} stroke="var(--line)" stroke-dasharray={l ? '' : '3 4'} /><text x={pl - 5} y={c.y(v as number) + 4} text-anchor="end" font-size="12" fill="var(--ink-2)">{v}</text></g>)}
+            <polygon points={c.gust} fill="var(--reef)" opacity="0.55" />
+            <polyline points={c.mean} fill="none" stroke="var(--ink)" stroke-width="2.5" />
+            {c.noons.map((n: any) => <text x={n.x} y={c.CH - 7} text-anchor="middle" font-size="13" fill="var(--ink)">{n.d} noon</text>)}
+          </svg>
+        </figure>
+      ))}
+      <p class="small muted">Line = average wind in knots; shaded = up to the gusts. 12 kt is roughly where windsurfers plane, 22 kt is strong. Grey = before 11 am or night.</p>
+      <details>
+        <summary>Hour by hour, with sizes</summary>
+        <div class="scroll"><table>
+          <thead><tr><th>Time</th><th class="n">Wind</th><th>From</th><th>Call</th><th>Sail</th><th>Kite</th><th>Wing</th></tr></thead>
+          <tbody>{s.hours.filter((h: any) => h.hour >= 9 && h.hour <= 18).slice(0, 30).map((h: any) => (
+            <tr class={h.allowed ? '' : 'muted'}><td>{hst(h.time, { weekday: 'short', hour: 'numeric' })}</td>
+              <td class="n num">{h.wspd_kt}{h.gust_kt ? `–${h.gust_kt}` : ''} kt</td>
+              <td>{h.wdir != null ? compass(h.wdir) : '–'}</td>
+              <td>{h.allowed ? (h.style ?? h.band) : 'Before 11 am'}{h.gusty ? ', gusty' : ''}</td>
+              <td>{h.sail ?? '–'}</td><td>{h.kite ?? '–'}</td><td>{h.wing ?? '–'}</td></tr>
+          ))}</tbody>
+        </table></div>
+      </details>
+    </section>
+  ); })}
+
+  {typical.length > 0 && (
+    <section>
+      <h2>How the trades usually build</h2>
+      <p class="small muted">Kahului Airport, last 14 days. Bars show the middle half of days at each hour; the dot is the average.</p>
+      <svg viewBox="0 0 1000 200" width="100%" role="img" aria-label="Typical wind by hour of day over the last two weeks" style="height:auto;display:block">
+        {typical.map((d: any, i: number) => { const bx = 40 + i * (940 / typical.length), bw = 940 / typical.length * 0.6, yy = (v: number) => 172 - (v / tmax) * 145; return (
+          <g><rect x={bx} y={yy(d.p75)} width={bw} height={Math.max(1, yy(d.p25) - yy(d.p75))} fill="var(--reef)" />
+            <circle cx={bx + bw / 2} cy={yy(d.mean)} r="4" fill="var(--ink)" />
+            <text x={bx + bw / 2} y="192" text-anchor="middle" font-size="13" fill="var(--ink-2)">{d.hour === 12 ? '12p' : d.hour > 12 ? `${d.hour - 12}p` : `${d.hour}a`}</text>
+            <text x={bx + bw / 2} y={yy(d.p75) - 5} text-anchor="middle" font-size="12" fill="var(--ink-2)">{Math.round(d.mean)}</text></g>); })}
+      </svg>
+    </section>
+  )}
+
+  <h2>How the wind forecast has scored</h2>
+  <p>The NWS forecast for Kanaha is checked against what Kahului Airport measured, about 2 km away. Ho'okipa has no free public wind sensor, so it isn't scored.</p>
+  <table>
+    <thead><tr><th>Ahead</th><th class="n">Checks</th><th class="n">Bias</th><th class="n">Typical error</th><th class="n">Planing call right</th></tr></thead>
+    <tbody>{['1-6h', '24h', '48h'].map((k) => { const m = tr[k] ?? {}; return (
+      <tr><td>{k}</td><td class="n num">{m.n ?? 0}</td><td class="n num">{m.bias_kt != null ? `${m.bias_kt > 0 ? '+' : ''}${m.bias_kt} kt` : '–'}</td>
+        <td class="n num">{m.rmse_kt != null ? `${m.rmse_kt} kt` : '–'}</td><td class="n num">{m.planing_call_right != null ? `${Math.round(m.planing_call_right * 100)}%` : '–'}</td></tr>); })}</tbody>
+  </table>
+  <p class="small muted">Scores build up from 2026-11-28; NOAA doesn't keep a free archive of past gridded wind forecasts to backtest with. "Planing call right" counts hours where the forecast and the airport agreed on whether it was 16 kt or more.</p>
+</Base>

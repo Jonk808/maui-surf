@@ -175,6 +175,7 @@ def cmd_live(a):
     extra["swan"] = swan
     http.note('live: wind, tide, NWS, news')
     extra["winds"] = {s["slug"]: met.nws_point_wind(*s["sea_point"]) for s in spots}
+    extra["wind"] = _wind_block(db, st, spots, extra["winds"], now)
     extra["tides"] = met.tide_predictions(st["tide"]["coops"], start=now - timedelta(hours=12), days=3)
     srf = met.nws_srf_latest()
     if srf:
@@ -257,6 +258,46 @@ def cmd_diagnose(a):
     print("raw swr1 head:\n" + "\n".join((raw or "").splitlines()[:3])[:600])
 
 
+def _wind_block(db, st, spots, winds, now):
+    """Wind page data: NWS hourly forecast per wind spot, PHOG obs, typical build, scores."""
+    from . import wind as W
+    KT = 1 / 0.514444
+    issued = now.replace(minute=0, second=0, microsecond=0)
+    for m in met.metar(st["metar"]["icao"], hours=72):
+        if m["wspd_kt"] is not None:
+            db.execute("INSERT OR REPLACE INTO wind_obs VALUES(?,?,?,?)",
+                       (datetime.fromisoformat(m["time"]).isoformat(), m["wspd_kt"], m.get("wgst_kt"), m["wdir"]))
+    hist = met.metar_history(st["metar"]["icao"], now - timedelta(days=15), now)
+    out = {"spots": [], "track": None}
+    for s in spots:
+        if not s.get("wind"):
+            continue
+        rows = winds.get(s["slug"], [])
+        surf = {}
+        for valid, payload in db.execute("SELECT valid, payload FROM spot_forecast WHERE spot=? AND issued=(SELECT MAX(issued) FROM spot_forecast WHERE spot=?)", (s["slug"], s["slug"])):
+            surf[valid[:13]] = json.loads(payload)["res"]["face_ft"][1]
+        hours = []
+        for r in rows:
+            t = datetime.fromisoformat(r["time"]).astimezone(timezone.utc)
+            if t < issued - timedelta(hours=1) or t > issued + timedelta(hours=72):
+                continue
+            spd = None if r["wspd_ms"] is None else r["wspd_ms"] * KT
+            gst = None if r.get("wgst_ms") is None else r["wgst_ms"] * KT
+            db.execute("INSERT OR IGNORE INTO wind_forecast VALUES(?,?,?,?,?,?,?)",
+                       (_iso(issued), s["slug"], t.isoformat(), int((t - issued).total_seconds() // 3600), spd, gst, r.get("wdir")))
+            key = t.strftime("%Y-%m-%dT%H")
+            face = surf.get(key) or surf.get((t - timedelta(hours=1)).strftime("%Y-%m-%dT%H")) or surf.get((t + timedelta(hours=1)).strftime("%Y-%m-%dT%H"))
+            hours.append(W.call(s, t, spd, gst, r.get("wdir"), face))
+        out["spots"].append({"slug": s["slug"], "name": s["name"], "facing": s["facing"], "hours": hours[:60],
+                             "windows": W.windows(hours)})
+    db.commit()
+    latest = db.execute("SELECT time, wspd_kt, gust_kt, wdir FROM wind_obs ORDER BY time DESC LIMIT 1").fetchone()
+    out["obs_now"] = latest and {"time": latest[0], "wspd_kt": latest[1], "gust_kt": latest[2], "wdir": latest[3], "station": "PHOG"}
+    out["diurnal"] = W.diurnal(hist, 14, now) if hist else []
+    out["track"] = W.score(db, now - timedelta(days=30))
+    return out
+
+
 def _pull_submissions():
     """Photographer submissions from the Worker (/submissions) are appended to the
     featured queue in config/featured.yaml for this run, oldest first."""
@@ -321,6 +362,23 @@ def cmd_demo(a):
              "tides": [{"time": _iso(now + timedelta(hours=6.2 * i)), "h_m": 0.6 if i % 2 else 0.05, "type": "H" if i % 2 else "L"} for i in range(10)],
              "news": [{"id": "demo1", "kind": "advisory", "source": "NWS Honolulu", "title": "DEMO: High Surf Advisory for north facing shores", "url": "https://www.weather.gov/hfo/", "published": _iso(now), "excerpt": "Demo item - not a real advisory.", "primary": True}],
              "news_sources": []}
+    from . import wind as W
+    wsp = []
+    for s_ in spots:
+        if not s_.get("wind"):
+            continue
+        hrs = []
+        for h in range(72):
+            t = now + timedelta(hours=h)
+            loc = (t.hour - 10) % 24
+            base = 6 + 16 * max(0, math.sin((loc - 8) / 12 * math.pi)) if 8 <= loc <= 20 else 5
+            hrs.append(W.call(s_, t, base, base * 1.3, 65 + 5 * math.sin(h / 7), 9))
+        wsp.append({"slug": s_["slug"], "name": s_["name"], "facing": s_["facing"], "hours": hrs, "windows": W.windows(hrs)})
+    extra["wind"] = {"spots": wsp, "obs_now": {"time": _iso(now), "wspd_kt": 17, "gust_kt": 24, "wdir": 60, "station": "PHOG"},
+                     "diurnal": [{"hour": h, "mean": round(5 + 15 * max(0, math.sin((h - 8) / 12 * math.pi)), 1),
+                                  "p25": round(3 + 12 * max(0, math.sin((h - 8) / 12 * math.pi)), 1),
+                                  "p75": round(7 + 18 * max(0, math.sin((h - 8) / 12 * math.pi)), 1), "n": 14} for h in range(24)],
+                     "track": {"1-6h": {"n": 0}, "24h": {"n": 0}, "48h": {"n": 0}}}
     bt = ROOT / "data/backtest.json"
     sc = json.loads(bt.read_text()) if bt.exists() else {"spots": {}, "reference": {}}
     site = write(db, extra, sc)
