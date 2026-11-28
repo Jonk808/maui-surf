@@ -1,0 +1,12 @@
+name = "maui-surf-reports"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "maui-surf-reports"
+database_id = "REPLACE_AFTER: wrangler d1 create maui-surf-reports"
+
+[vars]
+ALLOWED_ORIGIN = "https://jonk808.github.io"
+SPOTS = "hookipa,peahi,honolua,kanaha,maalaea-lahaina,kihei"

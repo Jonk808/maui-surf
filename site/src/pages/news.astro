@@ -1,0 +1,42 @@
+---
+import Base from '../layouts/Base.astro';
+import { news, site, hstFull } from '../lib/data';
+const items: any[] = (news as any).items ?? [];
+const primary = items.filter((i) => i.primary);
+const heads = items.filter((i) => !i.primary);
+const kindName: Record<string, string> = { advisory: 'Advisory', notice: 'Notice', contest: 'Contest' };
+const pageUrl = new URL(Astro.url.pathname, Astro.site).toString();
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@graph': primary.slice(0, 20).map((i) => ({
+    '@type': 'NewsArticle', headline: (i.title || '').slice(0, 110), datePublished: i.published || site.generated,
+    dateModified: site.generated, url: pageUrl + '#' + i.id, isBasedOn: i.url,
+    author: { '@type': 'Organization', name: 'Maui Surf Check' },
+    sourceOrganization: { '@type': 'Organization', name: i.source },
+    about: { '@type': 'Place', name: 'Maui, Hawaii' },
+  })),
+};
+---
+<Base title="Maui ocean news: surf advisories, beach and water-quality notices" description="High surf advisories, DLNR and County of Maui ocean notices, brown-water advisories and contest windows, straight from the agencies." path="news/" jsonld={jsonld}>
+  <h1 style="margin-top:2rem">Ocean news</h1>
+  <p>Straight from the agencies that issue them: NWS, DLNR, the County of Maui and the Department of Health. Each item links to the original.</p>
+  {primary.length ? (
+    <ul class="news-list">
+      {primary.map((i) => (
+        <li id={i.id}>
+          <span class={`tag ${i.kind}`}>{kindName[i.kind] ?? i.kind}</span><span class="small muted">{i.source}{i.published ? `, ${hstFull(i.published)}` : ''}</span>
+          <h2 style="margin:.3rem 0;font-size:1.2rem"><a href={i.url}>{i.title}</a></h2>
+          {i.excerpt && <p class="small">{i.excerpt}</p>}
+          {i.ends && <p class="small muted">Until {hstFull(i.ends)} HST</p>}
+        </li>
+      ))}
+    </ul>
+  ) : <p>No current advisories or notices for Maui waters.</p>}
+  <h2>Elsewhere</h2>
+  <p class="small muted">Stories from other outlets, linked as published.</p>
+  {heads.length ? (
+    <ul class="news-list">{heads.map((i) => <li><a href={i.url}>{i.title}</a> <span class="small muted">{i.source}{i.published ? `, ${hstFull(i.published)}` : ''}</span></li>)}</ul>
+  ) : <p>Nothing ocean-related this week.</p>}
+  <h2>Sources checked this hour</h2>
+  <ul class="small">{((news as any).sources ?? []).map((s: any) => <li>{s.name}: {s.ok ? `answered (${s.items ?? 0} items)` : 'did not answer'}</li>)}</ul>
+</Base>

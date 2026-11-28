@@ -1,0 +1,18 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="How the Maui surf forecast works" description="From buoy spectra to breaking height: swell partitioning, island shadowing, the Komar-Gaughan breaker formula, confidence and verification." path="method/">
+  <h1 style="margin-top:2rem">How it works</h1>
+  <p>Surf apps mostly reformat model numbers. This site does four checkable things instead, and publishes the scores.</p>
+  <h2>Swells, not one number</h2>
+  <p>A buoy measures wave energy by period and direction. We split that spectrum into separate swells (a NW groundswell, the trade windswell, a south swell) using a watershed method. The forecast uses NOAA's GFS-Wave model, which reports the same kind of split for the Pauwela and Lanai buoy locations every six hours.</p>
+  <h2>What each break can see</h2>
+  <p>For every break we cast lines out to sea in each direction, 1° at a time, over a 1 km land map. A line that hits Molokai, Lanai, Kaho'olawe or Maui itself is blocked. Islands more than 120 km away only half-block, because swell bends back in behind them. The result is smoothed by how spread out each swell is and by how far longer-period swell wraps around headlands. Then we discount swells that hit the coast at an angle. The exposure table on each spot page is this calculation, printed.</p>
+  <h2>From swell to breaking height</h2>
+  <p>Open-ocean height times the exposure share gives the height arriving at the break. The Komar and Gaughan (1973) formula turns that height and period into a breaking height, H<sub>b</sub> = 0.39 g<sup>0.2</sup> (T H<sub>0</sub><sup>2</sup>)<sup>0.4</sup>, so long-period swell breaks bigger than short-period swell of the same size. Each break has a gain for reef focusing. Swells add as energy. The low number is the typical breaking face (H<sub>1/3</sub>); the high number is the bigger sets (1.27 × that).</p>
+  <p>All heights are full face, trough to crest, the scale NWS Honolulu uses. The Hawaiian scale number is half the face, a common rule of thumb and not an exact conversion.</p>
+  <h2>Confidence</h2>
+  <p>Each call's confidence multiplies a few named factors: how far ahead it is, whether the regional and global models agree, whether the swell sits on a shadow edge where a few degrees changes everything, whether it's groundswell or windswell, whether the NW Hawaii buoy has already seen it, and how this spot has scored lately. The spot page lists the factors behind each call.</p>
+  <h2>Verification</h2>
+  <p>Every forecast is stored. At 24, 48 and 72 hours it's scored against later buoy readings and against persistence, which assumes conditions stay as they are now. A forecast that can't beat persistence isn't adding anything. Reports from the water are the only check on the size calculation itself, so the report button is on every spot page.</p>
+</Base>

@@ -1,0 +1,50 @@
+---
+import '../styles/global.css';
+import { site, u, isDemo, hstFull } from '../lib/data';
+interface Props { title: string; description: string; jsonld?: any; path: string }
+const { title, description, jsonld, path } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).toString();
+const alerts = (await import('../data/news.json')).default.items.filter((i: any) => i.kind === 'advisory' && i.source === 'NWS Honolulu');
+const fonts = [['barlow-semi-condensed-latin-500-normal','Barlow Semi Condensed',500],['barlow-semi-condensed-latin-700-normal','Barlow Semi Condensed',700],['source-sans-3-latin-400-normal','Source Sans 3',400],['source-sans-3-latin-600-normal','Source Sans 3',600]];
+const nav = [['', 'Spots'], ['track-record/', 'Track record'], ['news/', 'Ocean news'], ['method/', 'How it works']];
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+  <link rel="icon" href={u('favicon.svg')} type="image/svg+xml" />
+  <meta name="theme-color" content="#0F3550" />
+  {fonts.map(([f]) => <link rel="preload" href={u(`fonts/${f}.woff2`)} as="font" type="font/woff2" crossorigin />)}
+  <style set:html={fonts.map(([f, fam, w]) => `@font-face{font-family:'${fam}';font-weight:${w};font-style:normal;font-display:optional;src:url(${u(`fonts/${f}.woff2`)}) format('woff2')}`).join('')} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content={canonical} />
+  {jsonld && <script type="application/ld+json" set:html={JSON.stringify(jsonld)} />}
+</head>
+<body>
+  <a href="#main" class="small" style="position:absolute;left:-999px" onfocus="this.style.left='8px'">Skip to forecast</a>
+  {isDemo && <div class="demo"><div class="wrap small">Demo data: built offline from synthetic swells. The hourly job replaces this with live NOAA, CDIP and PacIOOS data.</div></div>}
+  {alerts.map((a: any) => <div class="banner"><div class="wrap small"><strong>{a.event || a.title}</strong>. <a href={a.url}>Read the NWS statement</a></div></div>)}
+  <header class="site-head">
+    <div class="wrap">
+      <a class="brand" href={u('')}><img src={u('favicon.svg')} alt="" width="26" height="26" />Maui Surf Check</a>
+      <nav class="site-nav" aria-label="Main">
+        {nav.map(([p, l]) => <a href={u(p)} aria-current={path === p ? 'page' : undefined}>{l}</a>)}
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap"><slot /></main>
+  <footer>
+    <div class="wrap">
+      <p>Built every hour from NOAA buoys (NDBC, CDIP), NOAA GFS-Wave, PacIOOS models, NOAA tides, Kahului Airport wind and the NWS Honolulu surf forecast. Updated {hstFull(site.generated)} HST.</p>
+      <p>Surf heights are full face (trough to crest), the same scale NWS uses. Hawaiian scale is shown as roughly half the face. Ocean conditions change fast; check lifeguards and posted warnings before you paddle out.</p>
+      <p>Everything here is open: <a href={u('data/site.json')}>the forecast data</a> and <a href="https://github.com/Jonk808/maui-surf">the code that makes it</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

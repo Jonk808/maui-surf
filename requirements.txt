@@ -1,0 +1,9 @@
+numpy>=1.26
+scipy>=1.11
+scikit-image>=0.22
+requests>=2.31
+pyyaml>=6
+xarray>=2024.1
+netCDF4>=1.6
+global-land-mask>=1.0
+pytest>=8

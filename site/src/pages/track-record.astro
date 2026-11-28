@@ -1,0 +1,49 @@
+---
+import Base from '../layouts/Base.astro';
+import { site, scores, backtest, u, hstFull } from '../lib/data';
+const sc: any = (scores as any)?.spots && Object.keys((scores as any).spots).length ? scores : backtest;
+const bt: any = backtest;
+const names = Object.fromEntries(site.spots.map((s) => [s.slug, s.name]));
+const f = (v: any, d = 1, sign = false) => (v == null ? '–' : (sign && v > 0 ? '+' : '') + Number(v).toFixed(d));
+const pct = (v: any) => (v == null ? '–' : `${Math.round(v * 100)}%`);
+const jsonld = { '@context': 'https://schema.org', '@type': 'Dataset', name: 'Maui Surf Check forecast verification',
+  description: 'Rolling scores of every stored forecast against later NOAA buoy observations, NWS forecasts and user reports.',
+  url: new URL(Astro.url.pathname, Astro.site).toString(), dateModified: site.generated, isAccessibleForFree: true,
+  license: 'https://creativecommons.org/publicdomain/zero/1.0/',
+  distribution: [{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: new URL(u('data/scores.json'), Astro.site).toString() }] };
+---
+<Base title="Track record: how accurate is the Maui surf forecast?" description="Every forecast is stored and scored 24, 48 and 72 hours later against NOAA buoys, the NWS surf forecast and reports from the water." path="track-record/" jsonld={jsonld}>
+  <h1 style="margin-top:2rem">Track record</h1>
+  <p>Every forecast is saved when it's issued and never edited. When the buoys report later, each one is scored. Errors are in feet of wave face unless marked. Bias above zero means the forecast called it bigger than it was.</p>
+  {!sc ? <p>No scored forecasts yet.</p> : (
+  <>
+    <p class="small muted">Scoring window {sc.window?.[0] ? hstFull(sc.window[0]) : '–'} to {sc.window?.[1] ? hstFull(sc.window[1]) : '–'} HST.</p>
+    <h2>At each break</h2>
+    <p>The spot check compares the forecast with the same calculation run on what the buoys actually measured. It shows how good the swell forecast was at each break. Whether the size calculation matches what people see on the reef comes from reports, further down.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Spot</th><th>Lead</th><th class="n">Checks</th><th class="n">Bias</th><th class="n">Typical error</th><th class="n">Correlation</th><th class="n">Beat persistence by</th></tr></thead>
+      <tbody>{Object.entries(sc.spots ?? {}).flatMap(([slug, r]: any) => ['24h', '48h', '72h'].map((L, i) => { const m = r[L] ?? {}; return (
+        <tr><td>{i === 0 ? names[slug] ?? slug : ''}</td><td>{L}</td><td class="n num">{m.n ?? 0}</td><td class="n num">{f(m.bias, 1, true)}</td><td class="n num">{f(m.rmse)}</td><td class="n num">{f(m.r, 2)}</td><td class="n num">{pct(m.skill_vs_persistence)}</td></tr>); }))}</tbody>
+    </table></div>
+    <h2>Swell height at the buoys (metres)</h2>
+    <p>The raw model swell against what each buoy measured. Persistence means assuming conditions stay as they are now; a forecast has to beat it to be worth anything.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Buoy</th><th>Lead</th><th class="n">Checks</th><th class="n">Bias</th><th class="n">RMSE</th><th class="n">Persistence RMSE</th><th class="n">Skill</th></tr></thead>
+      <tbody>{Object.entries(sc.reference ?? {}).flatMap(([id, r]: any) => r.status ? [<tr><td>{id}</td><td colspan="6">{r.status}</td></tr>] :
+        ['24h', '48h', '72h'].map((L, i) => { const m = r[L] ?? {}; return (
+          <tr><td>{i === 0 ? id : ''}</td><td>{L}</td><td class="n num">{m.n ?? 0}</td><td class="n num">{f(m.bias, 2, true)}</td><td class="n num">{f(m.rmse, 2)}</td><td class="n num">{f(m.persistence_rmse, 2)}</td><td class="n num">{pct(m.skill_vs_persistence)}</td></tr>); }))}</tbody>
+    </table></div>
+    <h2>Against the NWS Honolulu forecast</h2>
+    <p>NWS publishes forecasts, not measured surf heights, for Maui. This shows how often we agree with them, not who was right.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Spot</th><th>NWS shore</th><th class="n">Days</th><th class="n">Bias vs NWS</th><th class="n">Ranges overlap</th></tr></thead>
+      <tbody>{Object.entries(sc.nws ?? {}).map(([slug, m]: any) => <tr><td>{names[slug]}</td><td>{m.nws_shore}</td><td class="n num">{m.n ?? 0}</td><td class="n num">{f(m.bias, 1, true)}</td><td class="n num">{pct(m.range_overlap)}</td></tr>)}</tbody>
+    </table></div>
+    <h2>Reports from the water</h2>
+    {Object.keys(sc.reports ?? {}).length ? (
+      <table><thead><tr><th>Spot</th><th class="n">Reports</th><th class="n">Bias</th><th class="n">Typical error</th></tr></thead>
+      <tbody>{Object.entries(sc.reports).map(([slug, r]: any) => <tr><td>{names[slug]}</td><td class="n num">{r.n}</td><td class="n num">{f(r.bias_ft, 1, true)}</td><td class="n num">{f(r.mae_ft)}</td></tr>)}</tbody></table>
+    ) : <p>No reports yet. Each spot page has a one-tap report; those are the only check on the size calculation itself.</p>}
+  </>)}
+  {bt && bt !== sc && <p><a href={u('data/backtest.json')}>Download the 30-day backtest</a>.</p>}
+</Base>

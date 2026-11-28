@@ -1,0 +1,43 @@
+# Primary sources. Each URL is tested every run; failures show in data/news_sources.json
+# and on the /news page footer, so a dead feed is visible rather than silently empty.
+primary_feeds:
+  - name: Hawaii DLNR news releases
+    url: https://dlnr.hawaii.gov/blog/feed/
+    kind: notice
+    require_ocean: true
+    require_maui: true
+  - name: County of Maui news
+    url: https://www.mauicounty.gov/RSSFeed.aspx?ModID=1&CID=All-newsflash.xml
+    kind: notice
+    require_ocean: true
+  - name: Hawaii DOH news (brown-water / CWB advisories)
+    url: https://health.hawaii.gov/news/feed/
+    kind: advisory
+    require_ocean: true
+    require_maui: true
+  - name: Hawaii DOH Clean Water Branch
+    url: https://health.hawaii.gov/cwb/feed/
+    kind: advisory
+    require_ocean: false
+    require_maui: true
+
+# Contest windows are entered by hand from the organiser's own page (no stable free API).
+contests: []
+#  - name: "Example: Pe'ahi big-wave event"
+#    organiser: World Surf League
+#    url: https://www.worldsurfleague.com/
+#    spot: peahi
+#    window_start: 2026-12-01
+#    window_end: 2027-03-15
+#    note: "Waiting period. Call days are announced by the organiser."
+
+# Other outlets: headline + link only. Bodies are never stored or rewritten.
+headline_feeds:
+  - name: Maui Now
+    url: https://mauinow.com/feed/
+    maui_outlet: true
+  - name: Maui News
+    url: https://www.mauinews.com/feed/
+    maui_outlet: true
+  - name: Hawaii News Now
+    url: https://www.hawaiinewsnow.com/arc/outboundfeeds/rss/?outputType=xml

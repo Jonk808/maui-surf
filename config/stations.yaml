@@ -1,0 +1,42 @@
+# Every ID here is re-checked against live metadata by `python -m surf verify-stations`
+# (runs in .github/workflows/verify-stations.yml). Results land in data/station_check.json.
+buoys:
+  "51205":
+    name: Pauwela, Maui
+    cdip: "187"
+    role: main north-shore reference (directional spectra)
+    lat: 21.018
+    lon: -156.425
+  "51001":
+    name: NW Hawaii One (NDBC)
+    cdip: null
+    role: upstream lead indicator for N/NW swell (~600 km NW of Kauai)
+    lat: 24.453
+    lon: -162.008
+  "51201":
+    name: Waimea Bay, Oahu
+    cdip: "106"
+    role: fallback north reference (exposed NW, ~180 km W of Maui)
+    lat: 21.671
+    lon: -158.118
+  "51213":
+    name: Kaumalapau Southwest, Lanai
+    cdip: "239"
+    role: south/west-swell reference
+    lat: 20.750
+    lon: -157.002
+tide:
+  coops: "1615680"   # Kahului, Kahului Harbor
+  name: Kahului, Kahului Harbor
+metar:
+  icao: PHOG         # Kahului Airport
+models:
+  pacioos_ww3: ww3_hawaii      # ERDDAP griddap id, PacIOOS WaveWatch III Hawaii regional
+  pacioos_swan: swan_maui      # ERDDAP griddap id, PacIOOS SWAN Maui nearshore
+  erddap: https://pae-paha.pacioos.hawaii.edu/erddap
+  gfswave_aws: https://noaa-gfs-bdp-pds.s3.amazonaws.com    # NOAA Open Data, full archive
+  gfswave_nomads: https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod  # ~10 days
+nws:
+  office: HFO
+  srf_pil: SRFHFO
+  user_agent: "maui-surf (github.com/Jonk808/maui-surf)"

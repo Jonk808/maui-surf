@@ -1,0 +1,47 @@
+---
+// Swell-window rose: wedge length = share of swell height that reaches the break
+// from that direction (k at 12 s, from the ray-cast exposure table). Grey rim = land
+// in the way. Arrows = forecast swell trains coming in, sized by breaking height.
+interface Props { table: any[]; trains?: any[]; size?: number; label: string; mini?: boolean }
+const { table, trains = [], size = 300, label, mini = false } = Astro.props;
+const c = size / 2, R = size / 2 - (mini ? 4 : 26);
+const pt = (deg: number, r: number) => [c + r * Math.sin((deg * Math.PI) / 180), c - r * Math.cos((deg * Math.PI) / 180)];
+const wedge = (d: number, r: number, w = 10) => {
+  const [x1, y1] = pt(d - w / 2, r), [x2, y2] = pt(d + w / 2, r);
+  return `M${c},${c} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 0 1 ${x2.toFixed(1)},${y2.toFixed(1)} Z`;
+};
+const arc = (d: number, r: number, w = 10) => {
+  const [x1, y1] = pt(d - w / 2, r), [x2, y2] = pt(d + w / 2, r);
+  return `M${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 0 1 ${x2.toFixed(1)},${y2.toFixed(1)}`;
+};
+const maxHb = Math.max(0.5, ...trains.map((t) => t.hb_m));
+const shown = trains.filter((t) => t.hb_m > 0.05).slice(0, 4);
+const desc = `${label}. ` + table.filter((r) => r.k12 >= 0.6).length * 10 + ' degrees of open swell window.' +
+  (shown.length ? ' Incoming: ' + shown.map((t) => `${t.label} from ${t.dp} degrees`).join(', ') : '');
+---
+<svg class="rose" viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img" aria-label={desc}>
+  <circle cx={c} cy={c} r={R} fill="var(--paper-2)" />
+  {[0.25, 0.5, 0.75].map((f) => <circle cx={c} cy={c} r={R * f} fill="none" stroke="var(--line)" stroke-width="1" />)}
+  {table.map((r) => <path d={wedge(r.dir, Math.max(R * r.k12, 0.001))} fill="var(--reef)" opacity={0.35 + 0.65 * r.k12} />)}
+  {table.filter((r) => r.open < 1).map((r) => (
+    <path d={arc(r.dir, R + (mini ? 1 : 5))} stroke="var(--land)" stroke-width={mini ? 3 : 8} fill="none" opacity={r.open === 0 ? 1 : 0.5} />
+  ))}
+  {shown.map((t) => {
+    const len = R * (0.35 + 0.55 * (t.hb_m / maxHb));
+    const [x0, y0] = pt(t.dp, R + (mini ? 2 : 18));
+    const [x1, y1] = pt(t.dp, R + (mini ? 2 : 18) - len);
+    const wid = mini ? 2.5 : 3 + 5 * (t.hb_m / maxHb);
+    const ang = (t.dp + 180) % 360;
+    return (
+      <g class="train">
+        <line x1={x0} y1={y0} x2={x1} y2={y1} stroke="var(--ink)" stroke-width={wid} stroke-linecap="round" />
+        <polygon points={`0,${mini ? 6 : 11} -${mini ? 4 : 8},-2 ${mini ? 4 : 8},-2`} fill="var(--ink)" transform={`translate(${x1},${y1}) rotate(${ang})`} />
+      </g>
+    );
+  })}
+  {!mini && ['N', 'E', 'S', 'W'].map((n, i) => {
+    const [x, y] = pt(i * 90, R + 16);
+    return <text x={x} y={y + 5} text-anchor="middle" font-family="var(--display)" font-size="14" fill="var(--ink-2)">{n}</text>;
+  })}
+  <circle cx={c} cy={c} r={mini ? 2 : 4} fill="var(--ink)" />
+</svg>

@@ -1,0 +1,8 @@
+data/cache/
+data/surf.sqlite
+data/fetch_log.json
+site/node_modules/
+site/dist/
+site/.astro/
+__pycache__/
+.pytest_cache/

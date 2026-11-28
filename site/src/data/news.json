@@ -1,0 +1,15 @@
+{
+ "items": [
+  {
+   "id": "demo1",
+   "kind": "advisory",
+   "source": "NWS Honolulu",
+   "title": "DEMO: High Surf Advisory for north facing shores",
+   "url": "https://www.weather.gov/hfo/",
+   "published": "2026-11-28T09:00:00Z",
+   "excerpt": "Demo item - not a real advisory.",
+   "primary": true
+  }
+ ],
+ "sources": []
+}

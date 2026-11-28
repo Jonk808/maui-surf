@@ -1,0 +1,143 @@
+---
+import Base from '../../layouts/Base.astro';
+import WindowRose from '../../components/WindowRose.astro';
+import HourChart from '../../components/HourChart.astro';
+import { site, u, range, levelClass, hstFull, hstTime, compass, isOff } from '../../lib/data';
+
+export function getStaticPaths() {
+  return site.spots.map((s) => ({ params: { slug: s.slug } }));
+}
+const { slug } = Astro.params;
+const s: any = site.spots.find((x) => x.slug === slug)!;
+const today = s.days?.[0];
+const now = s.now;
+const main = now?.breaks?.[0];
+const wind = (s.wind ?? []).filter((_: any, i: number) => i % 3 === 0).slice(0, 8);
+const srf = site.srf?.maui?.[s.nws_shore];
+const reportsUrl = import.meta.env.PUBLIC_REPORTS_URL || '';
+const sizes = ['Flat', '1-2', '2-3', '3-4', '4-6', '6-8', '8-10', '10-12', '12-15', '15-20', '20+'];
+const pageUrl = new URL(Astro.url.pathname, Astro.site).toString();
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'Place', '@id': pageUrl + '#place', name: s.name, description: s.notes,
+      geo: { '@type': 'GeoCoordinates', latitude: s.lat, longitude: s.lon },
+      containedInPlace: { '@type': 'Place', name: 'Maui, Hawaii' } },
+    { '@type': 'Dataset', name: `${s.name} surf forecast`, description: `Hourly breaking-wave face height forecast for ${s.name}, Maui, from NOAA GFS-Wave swell partitions and a documented per-spot transform, with verification scores.`,
+      url: pageUrl, spatialCoverage: { '@id': pageUrl + '#place' }, dateModified: site.generated,
+      temporalCoverage: s.hours?.length ? `${s.hours[0].valid}/${s.hours[s.hours.length - 1].valid}` : undefined,
+      isAccessibleForFree: true, license: 'https://creativecommons.org/publicdomain/zero/1.0/',
+      creator: { '@type': 'Organization', name: 'Maui Surf Check' },
+      variableMeasured: ['breaking wave face height (ft)', 'swell height, period and direction', 'forecast confidence'],
+      distribution: [{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: new URL(u(`data/${s.slug}.json`), Astro.site).toString() }] },
+    { '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Spots', item: new URL(u(''), Astro.site).toString() },
+      { '@type': 'ListItem', position: 2, name: s.name, item: pageUrl }] },
+  ],
+};
+const title = isOff(today?.face_ft) ? `${s.name} surf today: ${s.slug === 'peahi' ? 'not breaking' : 'flat'}` : `${s.name} surf today: ${range(today?.face_ft)} ft face, ${today?.level?.toLowerCase() ?? ''} confidence`;
+const desc = `${s.name} surf forecast for today and the next 5 days: ${range(today?.face_ft)} ft face (${range(today?.haw_ft)} ft Hawaiian)${today?.primary ? ' from a ' + today.primary : ''}. Swell window, wind, tide and a public track record.`;
+---
+<Base title={title} description={desc} jsonld={jsonld} path={`spots/${s.slug}/`}>
+  <section class="hero">
+    <div>
+      <h1>{s.name} surf today</h1>
+      {isOff(today?.face_ft) ? <>
+      <div class="big num notbreaking">{s.slug === 'peahi' ? 'Not breaking' : 'Flat'}</div>
+      <p class="sub">{s.slug === 'peahi' ? 'The outer reef needs a big, long-period N–NW swell. Today’s swell is below that.' : 'No swell is reaching this break today.'}</p></> : <>
+      <div class="big num" aria-label={`${range(today?.face_ft)} feet face`}>{range(today?.face_ft)}<small>ft face</small></div>
+      <p class="sub">{range(today?.haw_ft)} ft Hawaiian scale{today?.primary ? `. Mostly ${today.primary}.` : '.'}</p></>}
+      {today && <p><span class={`conf ${levelClass(today.level)}`}><strong>{today.level} confidence</strong></span></p>}
+      {today?.drivers && <ul class="drivers small">{today.drivers.map((d: any) => <li>{d.why}</li>)}</ul>}
+      <p class="scale-note">Daylight high for {today?.label}. Forecast issued {s.issued ? hstFull(s.issued) : '–'} HST.</p>
+    </div>
+    <div>
+      <WindowRose table={s.exposure[0].table} trains={main?.trains ?? []} label={`${s.name} swell window`} size={320} />
+      <p class="small muted">Teal wedges show how much of a swell from each direction reaches {s.name}. Grey rim is land in the way. Arrows are the swells arriving now.</p>
+    </div>
+  </section>
+
+  <div class="days">
+    {(s.days ?? []).map((d: any) => (
+      <div class="day"><div class="d">{d.label}</div><div class="h num">{range(d.face_ft)}<span class="small muted"> ft</span></div>
+        <span class={`conf small ${levelClass(d.level)}`}>{d.level}</span></div>
+    ))}
+  </div>
+
+  <h2>Next five days</h2>
+  <HourChart hours={s.hours ?? []} />
+
+  <h2>Swells reaching the break now</h2>
+  {(now?.breaks ?? []).map((b: any) => (
+    <div class="scroll">
+      {now.breaks.length > 1 && <h3>{b.break}: {range(b.face_ft)} ft face</h3>}
+      <table>
+        <thead><tr><th>Swell</th><th class="n">Open ocean</th><th class="n">Reaches break</th><th class="n">Breaking face</th><th>Note</th></tr></thead>
+        <tbody>
+          {b.trains.map((t: any) => (
+            <tr><td>{t.label}</td>
+              <td class="n num">{(t.h_deep * 3.281).toFixed(1)} ft, {t.tp} s, {t.dp}° {compass(t.dp)}</td>
+              <td class="n num"><span class="kbar" style={`width:${Math.round(t.k_spot * 48)}px`}></span> {Math.round(t.k_spot * 100)}%</td>
+              <td class="n num">{(t.hb_m * 3.281).toFixed(1)} ft</td>
+              <td class="small">{t.note ?? ''}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ))}
+  <p class="small muted">"Reaches break" is the share of swell height that gets past island shadows and the angle of the coast. <a href={u('method/')}>How the transform works</a>.</p>
+
+  <div class="two">
+    <section>
+      <h2>Wind</h2>
+      <table>
+        <tbody>{wind.map((w: any) => <tr><td>{hstTime(w.time)}</td><td>{w.class}</td><td class="n num">{w.wspd_kt ?? '–'} kt {w.wdir != null ? compass(w.wdir) : ''}</td></tr>)}</tbody>
+      </table>
+      <p class="small muted">NWS gridded forecast at the break. Offshore here is {s.exposure[0].offshore.offshore[0]}–{s.exposure[0].offshore.offshore[1]}° ({compass(s.exposure[0].offshore.offshore[0])} to {compass(s.exposure[0].offshore.offshore[1])}).</p>
+    </section>
+    <section>
+      <h2>Tide</h2>
+      <p>{s.tide}</p>
+      <h2>Second opinions</h2>
+      <p>NWS Honolulu, Maui {s.nws_shore}-facing shores: {srf ? <strong>{srf[0]}–{srf[1]} ft face</strong> : 'not available this hour'}.</p>
+      <p>PacIOOS SWAN nearshore model at the break, next 24 h peak: {s.swan ? <strong>{(s.swan.hs_m_next24_max * 3.281).toFixed(1)} ft</strong> : 'not available this hour'}{s.swan ? ' significant height (not surf face).' : '.'}</p>
+    </section>
+  </div>
+
+  <h2>Swell window</h2>
+  {s.exposure.map((e: any) => (
+    <section>
+      <h3>{e.break} faces {e.facing}° {compass(e.facing)}</h3>
+      <p>{e.arcs.map((a: any) => `${a.class[0].toUpperCase() + a.class.slice(1)} ${a.from}–${a.to}° (${compass(a.from)}–${compass(a.to)})`).join('. ')}.</p>
+      <details>
+        <summary>Full exposure table</summary>
+        <div class="scroll"><table>
+          <thead><tr><th>From</th><th class="n">8 s swell</th><th class="n">12 s</th><th class="n">16 s</th><th>Blocked by</th></tr></thead>
+          <tbody>{e.table.map((r: any) => <tr><td>{r.dir}° {compass(r.dir)}</td><td class="n num">{Math.round(r.k8 * 100)}%</td><td class="n num">{Math.round(r.k12 * 100)}%</td><td class="n num">{Math.round(r.k16 * 100)}%</td><td>{r.blocker ? `${r.blocker}, ${r.land_km} km` : ''}</td></tr>)}</tbody>
+        </table></div>
+      </details>
+    </section>
+  ))}
+  <p>{s.notes}</p>
+
+  <h2>How this spot has scored</h2>
+  {s.track?.['24h']?.n ? (
+    <table>
+      <thead><tr><th>Lead</th><th class="n">Checks</th><th class="n">Bias</th><th class="n">Typical error</th><th class="n">Beat persistence by</th></tr></thead>
+      <tbody>{['24h', '48h', '72h'].map((L) => { const m = s.track[L] ?? {}; return (
+        <tr><td>{L}</td><td class="n num">{m.n ?? 0}</td><td class="n num">{m.bias != null ? `${m.bias > 0 ? '+' : ''}${m.bias.toFixed(1)} ft` : '–'}</td>
+          <td class="n num">{m.rmse != null ? `${m.rmse.toFixed(1)} ft` : '–'}</td>
+          <td class="n num">{m.skill_vs_persistence != null ? `${Math.round(m.skill_vs_persistence * 100)}%` : '–'}</td></tr>); })}</tbody>
+    </table>
+  ) : <p>Not enough scored forecasts yet. Scores appear once forecasts can be checked against later buoy readings.</p>}
+  <p><a href={u('track-record/')}>Full track record for every spot</a></p>
+
+  <form class="report" id="report" data-spot={s.slug} data-url={reportsUrl}>
+    <fieldset>
+      <legend>Surfed or watched {s.name} today? Tap the face height you saw.</legend>
+      <div class="chips">{sizes.map((z) => <button type="submit" name="size" value={z} disabled={!reportsUrl}>{z}</button>)}</div>
+    </fieldset>
+    <p class="small muted" id="report-msg" aria-live="polite">{reportsUrl ? 'Your report is saved with the time and compared with the forecast. No account needed.' : 'Reports open once the report service is connected.'}</p>
+  </form>
+  <script is:inline src={u('report.js')} defer></script>
+</Base>

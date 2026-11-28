@@ -1,0 +1,39 @@
+---
+// 5-day face-height band (H1/3 to H1/10) with night shading. Static SVG, no JS.
+import { hst } from '../lib/data';
+interface Props { hours: any[]; nws?: number[] | null }
+const { hours } = Astro.props;
+const W = 1000, H = 220, pl = 36, pr = 8, pt = 10, pb = 28;
+const t0 = hours.length ? Date.parse(hours[0].valid) : 0;
+const t1 = hours.length ? Date.parse(hours[hours.length - 1].valid) : 1;
+const ymax = Math.max(4, ...hours.map((h) => h.face_ft[1])) * 1.1;
+const x = (t: number) => pl + ((t - t0) / Math.max(t1 - t0, 1)) * (W - pl - pr);
+const y = (v: number) => pt + (1 - v / ymax) * (H - pt - pb);
+const top = hours.map((h) => `${x(Date.parse(h.valid)).toFixed(1)},${y(h.face_ft[1]).toFixed(1)}`);
+const bot = hours.map((h) => `${x(Date.parse(h.valid)).toFixed(1)},${y(h.face_ft[0]).toFixed(1)}`).reverse();
+const step = ymax > 20 ? 10 : ymax > 10 ? 4 : 2;
+const ticks = Array.from({ length: Math.floor(ymax / step) + 1 }, (_, i) => i * step);
+// nights: 18:00-06:00 HST
+const nights: [number, number][] = [];
+for (let t = t0 - 86400e3; t < t1; t += 3600e3) {
+  const hh = Number(hst(new Date(t).toISOString(), { hour: 'numeric', hourCycle: 'h23' }));
+  if (hh === 18) nights.push([t, t + 12 * 3600e3]);
+}
+const days: number[] = [];
+for (let t = t0; t < t1; t += 3600e3) {
+  const hh = Number(hst(new Date(t).toISOString(), { hour: 'numeric', hourCycle: 'h23' }));
+  if (hh === 12) days.push(t);
+}
+const conf = hours.map((h) => h.conf.level);
+const desc = 'Face height forecast for the next five days.';
+---
+<figure style="margin:0">
+<svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={desc} preserveAspectRatio="none" style="height:auto;display:block">
+  {nights.map(([a, b]) => <rect x={x(Math.max(a, t0))} y={pt} width={Math.max(0, x(Math.min(b, t1)) - x(Math.max(a, t0)))} height={H - pt - pb} fill="var(--paper-2)" />)}
+  {ticks.map((v) => <g><line x1={pl} x2={W - pr} y1={y(v)} y2={y(v)} stroke="var(--line)" /><text x={pl - 6} y={y(v) + 4} text-anchor="end" font-size="12" fill="var(--ink-2)">{v}</text></g>)}
+  {hours.length > 1 && <polygon points={[...top, ...bot].join(' ')} fill="var(--reef)" stroke="var(--reef-deep)" stroke-width="1.5" />}
+  {hours.map((h, i) => conf[i] === 'Low' ? <circle cx={x(Date.parse(h.valid))} cy={y(h.face_ft[1]) - 8} r="2.5" fill="var(--ink-2)" /> : null)}
+  {days.map((t) => <text x={x(t)} y={H - 8} text-anchor="middle" font-size="13" fill="var(--ink)">{hst(new Date(t).toISOString(), { weekday: 'short' })}</text>)}
+</svg>
+<figcaption class="small muted">Band = typical breaking face to the bigger sets, in feet. Shaded = night. Dots = low-confidence hours.</figcaption>
+</figure>

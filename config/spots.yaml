@@ -1,0 +1,96 @@
+# Per-spot definitions. Swell-window numbers are NOT typed in here: they are
+# computed by ray-casting from `sea_point` over a 1 km land mask (surf/geometry.py)
+# and written to docs/exposure-tables.md and each spot page. What is hand-set here:
+#   facing    direction (deg true) the break faces; obliquity is measured from it
+#   gain      reef/bathymetry focusing multiplier on the Komar-Gaughan breaker height.
+#             Uncalibrated first guesses; fitted from reports once they exist.
+#   offshore  wind directions (deg true, FROM) that blow offshore / side-offshore
+#   tide      written tide sensitivity shown on the page
+#   nws_shore which NWS SRF Maui shore segment to compare against
+spots:
+  - slug: hookipa
+    name: "Ho'okipa"
+    region: North Shore
+    lat: 20.9355
+    lon: -156.3575
+    sea_point: [20.948, -156.357]
+    facing: 5
+    gain: 1.0
+    offshore: {offshore: [135, 225], side_offshore: [[100, 135], [225, 260]]}
+    min_period_s: 7
+    tide: "Low sensitivity. Lefts and rights over shallow lava reef; minus tides expose rocks on the inside at Pavilions."
+    notes: "Gets almost every N-NE swell. Trades (ENE) are side-onshore from the right."
+    nws_shore: north
+  - slug: peahi
+    name: "Pe'ahi (Jaws)"
+    region: North Shore
+    lat: 20.9440
+    lon: -156.2970
+    sea_point: [20.958, -156.297]
+    facing: 355
+    gain: 1.7       # Komar-Gaughan saturates (H^0.8); big-wave focusing set from typical reported Jaws days, unverified
+    break_threshold_m: 3.0     # deep-water Hs below this: the outer reef is not breaking
+    break_threshold_tp: 13
+    offshore: {offshore: [135, 225], side_offshore: [[90, 135], [225, 250]]}
+    min_period_s: 12
+    tide: "Low sensitivity; the reef is deep. Tide matters for the cliff-side launch and channel."
+    notes: "Outer reef only breaks on large long-period NW-N swell. Below the threshold the forecast is 'not breaking'."
+    nws_shore: north
+  - slug: honolua
+    name: "Honolua Bay"
+    region: West Maui
+    lat: 21.0145
+    lon: -156.6385
+    sea_point: [21.026, -156.645]
+    facing: 330
+    gain: 0.95
+    offshore: {offshore: [45, 135], side_offshore: [[20, 45], [135, 160]]}
+    min_period_s: 9
+    tide: "Medium. Cave and Point section gets shallow and racy on minus tides; high tide softens the inside."
+    notes: "Classic right point. Molokai sits across the NW window; the Pailolo Channel lets N-NNW through. Trades blow offshore."
+    nws_shore: north
+  - slug: kanaha
+    name: "Kanaha"
+    region: North Shore (Kahului)
+    lat: 20.9000
+    lon: -156.4330
+    sea_point: [20.918, -156.432]
+    facing: 10
+    gain: 0.8
+    offshore: {offshore: [150, 230], side_offshore: [[120, 150], [230, 250]]}
+    min_period_s: 7
+    tide: "High. Inside reef is shallow at low tide (foil mast clearance); MLLW < 0.15 m is marginal inside."
+    notes: "Outer reef sections (Uppers/Lowers). West Maui blocks WNW. Trades onshore; kite/foil spot by afternoon."
+    nws_shore: north
+  - slug: maalaea-lahaina
+    name: "Ma'alaea / Lahaina side"
+    region: South-West Maui
+    lat: 20.8680
+    lon: -156.6790
+    sea_point: [20.862, -156.690]
+    facing: 225
+    gain: 0.9
+    offshore: {offshore: [20, 110], side_offshore: [[0, 20], [110, 140]]}
+    min_period_s: 11
+    tide: "Medium. Breakwall and Shark Pit get shallow on minus tides; Ma'alaea is best mid-to-high."
+    notes: "Primary row is Lahaina Breakwall. Lanai and Kaho'olawe frame a narrow S-SSW gap. Ma'alaea is a second break, faster and more south-exposed."
+    nws_shore: south
+    breaks:
+      - name: "Ma'alaea (Freight Trains)"
+        sea_point: [20.783, -156.512]
+        facing: 190
+        gain: 0.9
+        offshore: {offshore: [330, 60], side_offshore: [[300, 330], [60, 90]]}
+  - slug: kihei
+    name: "Kihei / South Shore"
+    region: South Maui
+    lat: 20.7385
+    lon: -156.4580
+    sea_point: [20.738, -156.470]
+    facing: 240
+    gain: 0.65
+    offshore: {offshore: [45, 135], side_offshore: [[20, 45], [135, 160]]}
+    min_period_s: 11
+    tide: "Medium. Cove Park reef shallow on low tide; small south swells close out on high."
+    notes: "Kaho'olawe shadows the SSW-SW window. Mornings glassy; afternoon trades/sea breeze turn it side-onshore."
+    nws_shore: south

@@ -1,0 +1,274 @@
+"""CLI.  python -m surf <command>
+
+  verify-stations          check every station / dataset ID against live metadata
+  backtest --days 30       issue forecasts from archived GFS-Wave cycles, score vs buoys/NWS
+  live                     hourly job: latest cycle, obs, wind, tide, alerts, news -> site data
+  exposure                 regenerate docs/exposure-tables.md
+  demo                     synthetic data so the site builds offline (marked DEMO everywhere)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import random
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from . import http, store
+from .export import exposure_json, write
+from .pipeline import ROOT, _iso, cfg, ingest_obs, ingest_srf, issue_gfs, refs_from, score, spot_track
+from .sources import buoys, gfswave, met, news
+from .report import write_backtest_report, write_exposure_md
+
+
+def utcnow():
+    return datetime.now(timezone.utc)
+
+
+def cmd_verify_stations(a):
+    st, _ = cfg()
+    out = {"checked": _iso(utcnow()), "buoys": {}, "other": {}}
+    cyc = gfswave.latest_cycle()
+    pts = gfswave.list_points(cyc)
+    for sid, b in st["buoys"].items():
+        r = {"name_cfg": b["name"]}
+        page = http.get(f"https://www.ndbc.noaa.gov/station_page.php?station={sid}", ttl=0)
+        if page:
+            import re
+            m = re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S)
+            r["ndbc_title"] = re.sub(r"<[^>]+>|\s+", " ", m.group(1)).strip() if m else None
+            m = re.search(r"([\d.]+)\s*N\s+([\d.]+)\s*W", page)
+            if m:
+                r["ndbc_latlon"] = [float(m.group(1)), -float(m.group(2))]
+        bulk = buoys.ndbc_bulk(sid)
+        r["ndbc_last_obs"] = _iso(bulk[0]["time"]) if bulk else None
+        if b.get("cdip"):
+            src, recs = buoys.observe(b, sid, start=utcnow() - timedelta(days=2), end=utcnow(), prefer="cdip")
+            r["cdip_last_obs"] = _iso(recs[-1]["time"]) if recs and src and src.startswith("cdip") else None
+        r["in_gfswave_bulletins"] = sid in pts
+        out["buoys"][sid] = r
+    out["other"]["gfswave_cycle"] = _iso(cyc)
+    out["other"]["gfswave_points_total"] = len(pts)
+    out["other"]["gfswave_hawaii_points"] = [p for p in pts if p.startswith("51")]
+    t = met.tide_predictions(st["tide"]["coops"], days=1)
+    out["other"]["coops_1615680"] = bool(t)
+    m = met.metar(st["metar"]["icao"], hours=3)
+    out["other"]["metar_PHOG"] = m[0]["raw"] if m else None
+    for key in ("pacioos_ww3", "pacioos_swan"):
+        ds = st["models"][key]
+        info = http.get_json(f"{st['models']['erddap']}/info/{ds}/index.json", ttl=0)
+        rng = None
+        if info:
+            for row in info["table"]["rows"]:
+                if row[0] == "attribute" and row[1] == "NC_GLOBAL" and row[2] in ("time_coverage_end",):
+                    rng = row[4]
+        out["other"][ds] = {"exists": bool(info), "time_coverage_end": rng,
+                            "variables": [r[1] for r in (info or {"table": {"rows": []}})["table"]["rows"] if r[0] == "variable"]}
+    srf = met.nws_srf_latest()
+    out["other"]["nws_srf_latest"] = srf and srf["issued"]
+    Path(ROOT / "data/station_check.json").write_text(json.dumps(out, indent=1))
+    http.dump_log()
+    print(json.dumps(out, indent=1))
+
+
+def cmd_backtest(a):
+    st, spots = cfg()
+    refs = refs_from(st, north=a.north)
+    end = (datetime.fromisoformat(a.end).replace(tzinfo=timezone.utc) if a.end else utcnow()).replace(minute=0, second=0, microsecond=0)
+    start = end - timedelta(days=a.days)
+    db = store.connect(a.db)
+    # observations cover the verification window plus 3 days before (persistence at issue time)
+    wind_series = met.metar_history(st["metar"]["icao"], start - timedelta(days=4), end)
+    wind = met.wind_lookup(wind_series) if wind_series else None
+    obs_report = ingest_obs(db, st, spots, refs, start - timedelta(days=3), end, wind=wind)
+    print("obs", json.dumps(obs_report, indent=1), flush=True)
+    srf_n = ingest_srf(db, start - timedelta(days=1), end)
+    print("srf rows", srf_n, flush=True)
+    cyc = start - timedelta(days=3)
+    cyc = cyc.replace(hour=0)
+    n = 0
+    while cyc <= end - timedelta(hours=6):
+        if cyc.hour in a.cycles:
+            got = issue_gfs(db, cyc, spots, refs)
+            n += bool(got)
+            print(cyc.isoformat(), {k: len(v) for k, v in got.items()}, flush=True)
+        cyc += timedelta(hours=6)
+    sc = score(db, start, end)
+    sc["inputs"] = {"observations": obs_report, "srf_rows": srf_n, "cycles": n, "wind_obs": len(wind_series),
+                    "north_ref": a.north, "cycles_utc": a.cycles}
+    Path(ROOT / "data/backtest.json").write_text(json.dumps(sc, indent=1))
+    write_backtest_report(sc, spots, ROOT / "docs/verification-report.md")
+    http.dump_log()
+    print(json.dumps(sc, indent=1)[:4000])
+
+
+def cmd_live(a):
+    st, spots = cfg()
+    refs = refs_from(st, north=a.north)
+    db = store.connect(a.db)
+    now = utcnow()
+    extra = {}
+    wind_series = {}
+    for m in met.metar(st["metar"]["icao"], hours=72):
+        if m["wdir"] is not None and m["wspd_kt"] is not None:
+            wind_series[datetime.fromisoformat(m["time"])] = (m["wspd_kt"] * 0.5144, m["wdir"])
+    extra["metar"] = sorted(met.metar(st["metar"]["icao"], hours=6), key=lambda x: x["time"], reverse=True)
+    obs_rep = ingest_obs(db, st, spots, refs, now - timedelta(days=4), now, wind=met.wind_lookup(wind_series))
+    extra["buoys"] = _latest_obs(db, st, obs_rep)
+    # upstream lead indicator: is there >=13 s NW energy at 51001 now?
+    up = extra["buoys"].get("51001", {})
+    has_long = any(p["tp"] >= 13 and 280 <= p["dp"] <= 360 and p["hs"] >= 0.5 for p in up.get("parts", []))
+    upstream = {s["slug"]: has_long for s in spots if s["nws_shore"] == "north"}
+    sc_prev = score(db, now - timedelta(days=30), now)
+    # regional model check at the north reference
+    agreement, model_check = None, None
+    ww3 = met.erddap_point(st["models"]["erddap"], st["models"]["pacioos_ww3"], refs[a.north]["lat"], refs[a.north]["lon"],
+                           now, now + timedelta(hours=72))
+    cyc = gfswave.latest_cycle(now)
+    got = issue_gfs(db, cyc, spots, refs, upstream=upstream, track=spot_track(sc_prev))
+    if a.north not in got:  # NOMADS lag: fall back one cycle
+        cyc -= timedelta(hours=6)
+        got = issue_gfs(db, cyc, spots, refs, upstream=upstream, track=spot_track(sc_prev))
+    if ww3 and ww3["rows"] and a.north in got:
+        hsvar = next((v for v in ww3["vars"] if v.lower() in ("thgt", "hs", "swh")), ww3["vars"][0])
+        g = {r["valid"].strftime("%Y-%m-%dT%H"): r["hs"] for r in got[a.north]}
+        diffs = []
+        for r in ww3["rows"]:
+            k = (r["time"] or "")[:13]
+            if k in g and r.get(hsvar):
+                diffs.append(abs(r[hsvar] - g[k]) / max(g[k], 0.3))
+        if diffs:
+            agreement = sorted(diffs)[len(diffs) // 2]
+            model_check = {"pacioos_var": hsvar, "median_rel_diff": round(agreement, 3), "n": len(diffs)}
+            # re-issue with agreement in confidence
+            issue_gfs(db, cyc, spots, refs, upstream=upstream, track=spot_track(sc_prev), agreement=agreement)
+    extra["model_check"] = model_check or {"status": "PacIOOS WW3 point not available this run"}
+    # SWAN nearshore check at each spot (independent of our transform)
+    swan = {}
+    for s in spots:
+        la, lo = s["sea_point"]
+        r = met.erddap_point(st["models"]["erddap"], st["models"]["pacioos_swan"], la, lo, now, now + timedelta(hours=24))
+        if r and r["rows"]:
+            hv = next((v for v in r["vars"] if v.lower() in ("shgt", "hs", "thgt")), r["vars"][0])
+            vals = [x[hv] for x in r["rows"] if x.get(hv) is not None and x[hv] < 50]
+            if vals:
+                swan[s["slug"]] = {"var": hv, "hs_m_next24_max": round(max(vals), 2), "time": r["rows"][0]["time"]}
+    extra["swan"] = swan
+    extra["winds"] = {s["slug"]: met.nws_point_wind(*s["sea_point"]) for s in spots}
+    extra["tides"] = met.tide_predictions(st["tide"]["coops"], start=now - timedelta(hours=12), days=3)
+    srf = met.nws_srf_latest()
+    if srf:
+        extra["srf"] = {"issued": srf["issued"], "maui": met.parse_srf_maui(srf["text"]), "id": srf["id"]}
+        for shore, (lo, hi) in extra["srf"]["maui"].items():
+            db.execute("INSERT OR IGNORE INTO nws_srf VALUES(?,?,?,?,?)", (srf["issued"], shore, lo, hi, srf["id"]))
+    _pull_reports(db)
+    items, srcs = news.collect(str(ROOT / "config/news.yaml"))
+    extra["news"], extra["news_sources"] = items, srcs
+    sc = score(db, now - timedelta(days=30), now)
+    chk = ROOT / "data/station_check.json"
+    extra["station_check"] = json.loads(chk.read_text()) if chk.exists() else None
+    db.commit()
+    write(db, extra, sc)
+    http.dump_log()
+    print("live ok", _iso(cyc), {k: v.get("n") if isinstance(v, dict) else v for k, v in obs_rep.items()})
+
+
+def _latest_obs(db, st, rep):
+    out = {}
+    for sid, b in st["buoys"].items():
+        r = db.execute("SELECT time, hs, tp, parts, source FROM observation WHERE station=? ORDER BY time DESC LIMIT 1", (sid,)).fetchone()
+        out[sid] = {"name": b["name"], "role": b["role"], "status": "offline" if not r else "ok"}
+        if r:
+            out[sid].update(time=r[0], hs=r[1], tp=r[2], parts=json.loads(r[3]), source=r[4])
+            age = (utcnow() - datetime.fromisoformat(r[0])).total_seconds() / 3600
+            out[sid]["age_h"] = round(age, 1)
+            if age > 6:
+                out[sid]["status"] = "stale"
+    return out
+
+
+def _pull_reports(db):
+    """Reports come from the Cloudflare Worker (worker/). URL in env REPORTS_URL."""
+    import os
+    url = os.environ.get("REPORTS_URL")
+    if not url:
+        return
+    j = http.get_json(url.rstrip("/") + "/export", ttl=0, headers={"Authorization": "Bearer " + os.environ.get("REPORTS_TOKEN", "")})
+    for r in (j or {}).get("reports", []):
+        db.execute("INSERT OR IGNORE INTO report VALUES(?,?,?,?,?,?,?)",
+                   (r["id"], r["spot"], r["time"], r["face_ft"], r.get("quality"), (r.get("note") or "")[:280], r.get("received")))
+
+
+def cmd_exposure(a):
+    _, spots = cfg()
+    write_exposure_md(spots, exposure_json(spots), ROOT / "docs/exposure-tables.md")
+    print("wrote docs/exposure-tables.md")
+
+
+def cmd_demo(a):
+    """Offline synthetic run. Everything it writes is flagged demo:true."""
+    from .spectra import synth_spectrum, partition
+    st, spots = cfg()
+    refs = refs_from(st)
+    db = store.connect(a.db)
+    now = utcnow().replace(minute=0, second=0, microsecond=0)
+    cyc = now - timedelta(hours=now.hour % 6)
+    rnd = random.Random(7)
+
+    def model(t):
+        h = (t - cyc).total_seconds() / 3600
+        nw = 1.2 + 1.1 * math.exp(-((h - 30) / 22) ** 2)
+        return {"51205": [{"hs": round(nw, 2), "tp": 14.5 - h * 0.02, "dp": 318, "windsea": False},
+                          {"hs": 1.5 + 0.3 * math.sin(h / 12), "tp": 8.2, "dp": 65, "windsea": True}],
+                "51213": [{"hs": 0.5 + 0.2 * math.exp(-((h - 60) / 30) ** 2), "tp": 15, "dp": 192, "windsea": False}]}
+    for k in range(0, 121, 3):
+        v = cyc + timedelta(hours=k)
+        p = model(v)
+        for stn in refs:
+            store.put_ref(db, _iso(cyc), stn, [{"valid": v, "lead_h": k, "hs": round(math.sqrt(sum(x["hs"] ** 2 for x in p[stn])), 2), "parts": p[stn]}], "demo")
+    from .transform import forecast_spot
+    from .confidence import assess
+    from .spectra import label_for
+    for k in range(0, 121, 3):
+        v = cyc + timedelta(hours=k)
+        p = {s: [dict(x, label=label_for(x["tp"], x["dp"], x["windsea"])) for x in xs] for s, xs in model(v).items()}
+        for s in spots:
+            res = forecast_spot(s, p, refs)
+            store.put_spot(db, _iso(cyc), s["slug"], _iso(v), k, res, assess(s, res["breaks"][0], k), "demo")
+    db.commit()
+    winds = {s["slug"]: [{"time": _iso(now + timedelta(hours=h)), "wspd_ms": 6 + 3 * math.sin((h - 4) / 24 * 6.28), "wdir": 70} for h in range(72)] for s in spots}
+    extra = {"winds": winds, "demo": True,
+             "buoys": {sid: {"name": b["name"], "role": b["role"], "status": "demo"} for sid, b in st["buoys"].items()},
+             "tides": [{"time": _iso(now + timedelta(hours=6.2 * i)), "h_m": 0.6 if i % 2 else 0.05, "type": "H" if i % 2 else "L"} for i in range(10)],
+             "news": [{"id": "demo1", "kind": "advisory", "source": "NWS Honolulu", "title": "DEMO: High Surf Advisory for north facing shores", "url": "https://www.weather.gov/hfo/", "published": _iso(now), "excerpt": "Demo item - not a real advisory.", "primary": True}],
+             "news_sources": []}
+    bt = ROOT / "data/backtest.json"
+    sc = json.loads(bt.read_text()) if bt.exists() else {"spots": {}, "reference": {}}
+    site = write(db, extra, sc)
+    p = ROOT / "site/src/data/site.json"
+    j = json.loads(p.read_text())
+    j["demo"] = True
+    p.write_text(json.dumps(j, indent=1))
+    print("demo data written")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="surf")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for name in ("verify-stations", "backtest", "live", "exposure", "demo"):
+        p = sub.add_parser(name)
+        p.add_argument("--db", default=str(ROOT / "data/surf.sqlite"))
+        p.add_argument("--north", default="51205")
+        if name == "backtest":
+            p.add_argument("--days", type=int, default=30)
+            p.add_argument("--end", default=None)
+            p.add_argument("--cycles", type=int, nargs="+", default=[0, 12])
+    a = ap.parse_args(argv)
+    {"verify-stations": cmd_verify_stations, "backtest": cmd_backtest, "live": cmd_live,
+     "exposure": cmd_exposure, "demo": cmd_demo}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

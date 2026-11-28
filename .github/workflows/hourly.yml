@@ -1,0 +1,56 @@
+name: hourly
+# Fetch -> forecast -> score -> build -> deploy, every hour. The SQLite store lives on the
+# orphan `data` branch (one commit, force-pushed) so main's history stays small while the
+# database itself keeps every forecast ever issued.
+on:
+  schedule: [{ cron: '7 * * * *' }]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['surf/**', 'config/**', 'site/src/**', '.github/workflows/hourly.yml']
+permissions: { contents: write, pages: write, id-token: write }
+concurrency: { group: hourly, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12', cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Restore the forecast store
+        run: |
+          git fetch origin data --depth=1 && git show origin/data:surf.sqlite > data/surf.sqlite || echo "no store yet"
+          git show origin/data:backtest.json > data/backtest.json 2>/dev/null || true
+          git show origin/data:station_check.json > data/station_check.json 2>/dev/null || true
+      - uses: actions/cache@v4
+        with: { path: data/cache, key: "cache-${{ github.run_id }}", restore-keys: cache- }
+      - run: python -m pytest -q tests
+      - run: python -m surf live
+        env:
+          REPORTS_URL: ${{ vars.REPORTS_URL }}
+          REPORTS_TOKEN: ${{ secrets.REPORTS_TOKEN }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: site/package-lock.json }
+      - run: npm ci && npm run build
+        working-directory: site
+        env:
+          SITE_URL: ${{ vars.SITE_URL || format('https://{0}.github.io', github.repository_owner) }}
+          BASE_PATH: ${{ vars.BASE_PATH || format('/{0}', github.event.repository.name) }}
+          PUBLIC_REPORTS_URL: ${{ vars.REPORTS_URL }}
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site/dist }
+      - name: Save the forecast store
+        run: |
+          mkdir -p /tmp/d && cp data/surf.sqlite data/fetch_log.json /tmp/d/ && cp data/backtest.json data/station_check.json /tmp/d/ 2>/dev/null || true
+          cd /tmp/d && git init -q -b data && git add -A
+          git -c user.name=surf-bot -c user.email=surf-bot@users.noreply.github.com commit -qm "store $(date -u +%FT%TZ)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" data
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

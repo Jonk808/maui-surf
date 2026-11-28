@@ -1,0 +1,63 @@
+---
+import Base from '../layouts/Base.astro';
+import WindowRose from '../components/WindowRose.astro';
+import { site, u, range, levelClass, hstFull, isOff } from '../lib/data';
+const n = site.buoys?.['51205'];
+const jsonld = {
+  '@context': 'https://schema.org', '@type': 'WebSite', name: 'Maui Surf Check',
+  url: new URL(import.meta.env.BASE_URL, Astro.site).toString(),
+  description: 'Per-spot Maui surf forecast with a public track record.',
+};
+---
+<Base title="Maui surf today: Ho'okipa, Jaws, Honolua, Kanaha, Lahaina, Kihei" description="Per-spot Maui surf forecast built from NOAA buoys and wave models, with every call scored against what the buoys saw." path="" jsonld={jsonld}>
+  <h1 style="margin-top:2rem">Maui surf, spot by spot</h1>
+  <p class="muted">Today's daylight high at each break, in feet of wave face. Each call is checked against the buoys afterwards; <a href={u('track-record/')}>see how they scored</a>.</p>
+  <ul class="spots">
+    {site.spots.map((s) => {
+      const d = s.days?.[0];
+      return (
+        <li class="spot-row">
+          <div>
+            <a class="name" href={u(`spots/${s.slug}/`)}>{s.name}</a>
+            <span class="where">{s.region}{d?.primary ? `, ${d.primary}` : ''}</span>
+            {d && <span class={`conf ${levelClass(d.level)}`}>{d.level} confidence</span>}
+          </div>
+          <div class="height">
+            {isOff(d?.face_ft) ? <span class="face num notbreaking">{s.slug === 'peahi' ? 'Not breaking' : 'Flat'}</span> : <>
+            <span class="face num">{range(d?.face_ft)}</span><span class="unit">ft face</span>
+            <span class="haw">{range(d?.haw_ft)} ft Hawaiian</span></>}
+          </div>
+          <div class="rose-mini"><WindowRose mini size={90} table={s.exposure[0].table} trains={s.now?.breaks?.[0]?.trains ?? []} label={`${s.name} swell window`} /></div>
+        </li>
+      );
+    })}
+  </ul>
+  <div class="two">
+    <section>
+      <h2>Buoys right now</h2>
+      <table>
+        <thead><tr><th>Buoy</th><th class="n">Height</th><th class="n">Period</th><th>Status</th></tr></thead>
+        <tbody>
+          {Object.entries(site.buoys ?? {}).map(([id, b]: any) => (
+            <tr><td>{b.name} <span class="muted small">{id}</span></td>
+              <td class="n num">{b.hs != null ? `${(b.hs * 3.281).toFixed(1)} ft` : '–'}</td>
+              <td class="n num">{b.tp != null ? `${b.tp} s` : '–'}</td>
+              <td>{b.status === 'ok' ? `${b.age_h} h ago` : b.status}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="small muted">Significant wave height in open water, not surf height.</p>
+    </section>
+    <section>
+      <h2>Tides at Kahului</h2>
+      <table>
+        <tbody>
+          {(site.tides ?? []).slice(0, 6).map((t: any) => (
+            <tr><td>{hstFull(t.time)}</td><td>{t.type === 'H' ? 'High' : t.type === 'L' ? 'Low' : ''}</td><td class="n num">{(t.h_m * 3.281).toFixed(1)} ft</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="small muted">NOAA station 1615680, feet above mean lower low water.</p>
+    </section>
+  </div>
+</Base>
