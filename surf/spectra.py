@@ -215,78 +215,137 @@ def label_for(tp, dp, windsea):
     return f"{sector(dp)} {kind}"
 
 
-def partition(freq, E, wind_speed=None, wind_dir=None, min_hs=0.12, merge_df=0.15, merge_dth=25.0,
-              saddle=0.85, max_parts=5) -> list[Partition]:
+def _adjacent_saddles(lab, Es):
+    """{(a,b): saddle height} for 4-neighbour label boundaries (periodic in theta)."""
+    out = {}
+    for axis, wrap in ((0, False), (1, True)):
+        if axis == 0:
+            A, B = lab[:-1], lab[1:]
+            EA, EB = Es[:-1], Es[1:]
+        else:
+            A, B = lab, np.roll(lab, -1, axis=1)
+            EA, EB = Es, np.roll(Es, -1, axis=1)
+        m = A != B
+        if not m.any():
+            continue
+        a, b = A[m], B[m]
+        h = np.minimum(EA[m], EB[m])
+        lo, hi = np.minimum(a, b), np.maximum(a, b)
+        code = lo.astype(np.int64) * 100000 + hi
+        order = np.lexsort((-h, code))
+        code, h = code[order], h[order]
+        first = np.r_[True, code[1:] != code[:-1]]
+        for c, v in zip(code[first], h[first]):
+            k = (int(c // 100000), int(c % 100000))
+            if v > out.get(k, -1):
+                out[k] = float(v)
+    return out
+
+
+def partition(freq, E, wind_speed=None, wind_dir=None, min_hs=0.2, merge_df=0.15, merge_dth=25.0,
+              saddle=0.7, max_parts=5) -> list[Partition]:
     """Split E(f,theta) into swell trains.
 
-    1. light smoothing; 2. steepest-ascent watershed; 3. merge partitions whose
-    peaks are close in (f, theta) or separated by a shallow saddle; 4. fold tiny
-    partitions into their nearest neighbour; 5. classify wind sea by wave age
-    (cp < 1.3 U10 cos(dtheta)) when wind is known, else by Tp < 8 s.
+    1. light smoothing; 2. steepest-ascent watershed; 3. hierarchical merge of
+    adjacent basins separated by a shallow saddle (saddle > 0.7 x lower peak) -
+    union-find, so noisy real spectra with hundreds of basins stay fast;
+    4. merge partitions whose peaks are close in (f, theta); 5. fold partitions
+    under min_hs into the neighbour they share the highest saddle with;
+    6. classify wind sea by wave age (cp < 1.3 U10 cos(dtheta)) when wind is known, else Tp < 8 s.
     """
     freq = np.asarray(freq, float)
     df = bandwidths(freq)
-    Es = E.copy()
-    # 1-2-1 smoothing in both axes, periodic in theta
-    Es = 0.25 * np.roll(Es, 1, 1) + 0.5 * Es + 0.25 * np.roll(Es, -1, 1)
+    E = np.nan_to_num(np.asarray(E, float))
+    Es = 0.25 * np.roll(E, 1, 1) + 0.5 * E + 0.25 * np.roll(E, -1, 1)
     Es[1:-1] = 0.25 * Es[:-2] + 0.5 * Es[1:-1] + 0.25 * Es[2:]
     lab = steepest_ascent_labels(Es)
     total = float((E.sum(axis=1) * df).sum() * DTH)
     if total <= 0:
         return []
+    n = int(lab.max()) + 1
+    parent = list(range(n))
 
-    def stats(lbls):
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    flat = Es.ravel()
+    pv = np.zeros(n)
+    np.maximum.at(pv, lab.ravel(), flat)
+    cell_m0 = (E * df[:, None] * DTH).ravel()
+    m0 = np.bincount(lab.ravel(), weights=cell_m0, minlength=n)
+    sad = _adjacent_saddles(lab, Es)
+
+    def union(a, b):
+        ra, rb = find(a), find(b)
+        if ra == rb:
+            return ra
+        if pv[rb] > pv[ra]:
+            ra, rb = rb, ra
+        parent[rb] = ra
+        m0[ra] += m0[rb]
+        return ra
+
+    # 3. shallow-saddle merge, highest relative saddle first
+    pairs = sorted(sad.items(), key=lambda kv: -kv[1])
+    for (a, b), h in pairs:
+        ra, rb = find(a), find(b)
+        if ra != rb and h > saddle * min(pv[ra], pv[rb]):
+            union(ra, rb)
+
+    def relabel():
+        roots = np.array([find(i) for i in range(n)])
+        return roots[lab]
+
+    def stats_for(lb):
         out = {}
-        for L in np.unique(lbls):
-            m = lbls == L
-            m0, fp, dp, sp = _peak_stats(freq, df, E, m)
-            pk = np.unravel_index(np.argmax(np.where(m, Es, -1)), Es.shape)
-            out[L] = dict(m0=m0, fp=fp, dp=dp, sp=sp, peak=pk, pv=Es[pk])
+        for L in np.unique(lb):
+            msk = lb == L
+            mm, fp, dp, sp = _peak_stats(freq, df, E, msk)
+            out[int(L)] = dict(m0=mm, fp=fp, dp=dp, sp=sp)
         return out
 
-    changed = True
-    while changed:
+    lab2 = relabel()
+    # 4-5. merge near-identical peaks, then fold tiny partitions into their best neighbour
+    for _ in range(3):
+        st = stats_for(lab2)
+        sad2 = _adjacent_saddles(lab2, Es)
         changed = False
-        st = stats(lab)
         keys = sorted(st, key=lambda k: -st[k]["m0"])
-        for a_i, a in enumerate(keys):
-            for b in keys[a_i + 1:]:
+        for i, a in enumerate(keys):
+            for b in keys[i + 1:]:
                 A, B = st[a], st[b]
+                if find(a) == find(b):
+                    continue
                 close_f = abs(A["fp"] - B["fp"]) / max(A["fp"], B["fp"]) < merge_df
                 close_d = abs((A["dp"] - B["dp"] + 180) % 360 - 180) < merge_dth
-                # saddle: max of smoothed energy along shared boundary vs smaller peak
-                ma, mb = lab == a, lab == b
-                border = np.zeros_like(ma)
-                for sh in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                    rolled = np.roll(mb, sh, axis=(0, 1))
-                    if sh[0] == 1:
-                        rolled[0] = False
-                    if sh[0] == -1:
-                        rolled[-1] = False
-                    border |= ma & rolled
-                sad = Es[border].max() if border.any() else 0.0
-                shallow = sad > saddle * min(A["pv"], B["pv"])
-                tiny = 4 * math.sqrt(max(B["m0"], 0)) < min_hs
-                if (close_f and close_d) or shallow or tiny:
-                    lab[lab == b] = a
+                if close_f and close_d:
+                    union(a, b)
                     changed = True
-                    break
-            if changed:
-                break
-    st = stats(lab)
+        for k in keys:
+            if 4 * math.sqrt(max(st[k]["m0"], 0)) < min_hs:
+                nb = [(h, (x if y == k else y)) for (x, y), h in sad2.items() if k in (x, y)]
+                if nb:
+                    union(max(nb)[1], k)
+                    changed = True
+        lab2 = relabel()
+        if not changed:
+            break
+    st = stats_for(lab2)
     parts = []
-    for L, s in st.items():
-        hs = 4 * math.sqrt(max(s["m0"], 0))
-        if hs < min_hs:
+    for L, s_ in st.items():
+        hs = 4 * math.sqrt(max(s_["m0"], 0))
+        if hs < min_hs or s_["fp"] <= 0:
             continue
-        tp = 1 / s["fp"] if s["fp"] > 0 else float("nan")
+        tp = 1 / s_["fp"]
         if wind_speed is not None and wind_dir is not None and np.isfinite(wind_speed):
-            cp = G / (2 * math.pi * s["fp"])
-            cosd = math.cos(math.radians((s["dp"] - wind_dir + 180) % 360 - 180))
+            cp = G / (2 * math.pi * s_["fp"])
+            cosd = math.cos(math.radians((s_["dp"] - wind_dir + 180) % 360 - 180))
             ws = cp < 1.3 * wind_speed * cosd
         else:
             ws = tp < 8.0
-        parts.append(Partition(hs, tp, s["dp"], s["sp"], bool(ws), label_for(tp, s["dp"], ws), s["m0"] / total))
+        parts.append(Partition(hs, float(tp), s_["dp"], s_["sp"], bool(ws), label_for(tp, s_["dp"], ws), s_["m0"] / total))
     parts.sort(key=lambda p: -p.hs)
     return parts[:max_parts]
 

@@ -65,6 +65,10 @@ report button can.
 - **MEM repair**: when MEM splits a single swell into two symmetric lobes, we replace them with one
   peak. Two real swells at the same period, symmetric about their mean direction, are
   indistinguishable in buoy data and will be merged.
+- **Partitioning noise**: on synthetic spectra with buoy-like noise (r1/r2 ±0.06-0.08, energy ±20 %),
+  all three trains of a 1.6 m NW + 1.4 m ENE + 0.6 m S mix were recovered in 20 of 40 spectra, with
+  0.8 spurious small partitions per spectrum (saddle 0.7, min Hs 0.2 m). The small S swell is the one
+  most often lost. Spurious fragments are small and add little height after the energy sum.
 - **North reference**: if Pauwela 51205 is down (it was from mid-Oct 2026), observed north-shore
   trains have to come from Waimea 51201 off Oahu. Its swell window differs from Maui's.
   `k_ref` partly corrects this; it can't recover direction detail Oahu doesn't see.
