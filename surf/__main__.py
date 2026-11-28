@@ -68,6 +68,10 @@ def cmd_verify_stations(a):
                             "variables": [r[1] for r in (info or {"table": {"rows": []}})["table"]["rows"] if r[0] == "variable"]}
     srf = met.nws_srf_latest()
     out["other"]["nws_srf_latest"] = srf and srf["issued"]
+    # Meta tokenless oEmbed (featured posts): probe with Instagram's own public profile
+    j = http.get_json("https://graph.facebook.com/v25.0/instagram_oembed",
+                      params={"url": "https://www.instagram.com/instagram/", "omitscript": "true"}, ttl=0)
+    out["other"]["meta_oembed_tokenless"] = bool(j and j.get("html")) or (j or {}).get("error", {}).get("message", "no answer")
     Path(ROOT / "data/station_check.json").write_text(json.dumps(out, indent=1))
     http.dump_log()
     print(json.dumps(out, indent=1))
