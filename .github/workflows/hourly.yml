@@ -21,9 +21,12 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Restore the forecast store
         run: |
-          git fetch origin data --depth=1 && git show origin/data:surf.sqlite > data/surf.sqlite || echo "no store yet"
-          git show origin/data:backtest.json > data/backtest.json 2>/dev/null || true
-          git show origin/data:station_check.json > data/station_check.json 2>/dev/null || true
+          # main's committed backtest.json / station_check.json are authoritative; only the DB comes from `data`
+          if git fetch origin data --depth=1 2>/dev/null && git show origin/data:surf.sqlite > /tmp/surf.sqlite; then
+            mv /tmp/surf.sqlite data/surf.sqlite
+          else
+            echo "no store yet"
+          fi
       - uses: actions/cache@v4
         with: { path: data/cache, key: "cache-${{ github.run_id }}", restore-keys: cache- }
       - run: python -m pytest -q tests
@@ -43,7 +46,7 @@ jobs:
         with: { path: site/dist }
       - name: Save the forecast store
         run: |
-          mkdir -p /tmp/d && cp data/surf.sqlite data/fetch_log.json /tmp/d/ && cp data/backtest.json data/station_check.json /tmp/d/ 2>/dev/null || true
+          mkdir -p /tmp/d && cp data/surf.sqlite data/fetch_log.json /tmp/d/
           cd /tmp/d && git init -q -b data && git add -A
           git -c user.name=surf-bot -c user.email=surf-bot@users.noreply.github.com commit -qm "store $(date -u +%FT%TZ)"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" data

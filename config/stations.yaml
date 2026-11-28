@@ -11,8 +11,8 @@ buoys:
     name: NW Hawaii One (NDBC)
     cdip: null
     role: upstream lead indicator for N/NW swell (~600 km NW of Kauai)
-    lat: 24.453
-    lon: -162.008
+    lat: 24.475
+    lon: -162.030
   "51201":
     name: Waimea Bay, Oahu
     cdip: "106"
@@ -25,6 +25,17 @@ buoys:
     role: south/west-swell reference
     lat: 20.750
     lon: -157.002
+  "51212":
+    name: Barbers Point (Kalaeloa), Oahu
+    cdip: "238"
+    role: fallback south-swell reference while 51213 is down
+    lat: 21.297     # approximate; replaced by NDBC's own lat/lon from data/station_check.json
+    lon: -158.118
+# Reference chains: the first buoy with observations in the window is used for BOTH
+# forecasts (GFS-Wave point at that buoy) and nowcasts, so scores compare like with like.
+references:
+  north: ["51205", "51201"]
+  south: ["51213", "51212"]
 tide:
   coops: "1615680"   # Kahului, Kahului Harbor
   name: Kahului, Kahului Harbor

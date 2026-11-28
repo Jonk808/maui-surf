@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       days: { description: 'Days to backtest', default: '30' }
-      north: { description: 'North reference buoy (51205 Pauwela; 51201 Waimea if Pauwela is down)', default: '51205' }
+      north: { description: 'Force a north reference buoy (blank = first in config chain with data)', default: '' }
   push:
     branches: [main]
     paths: ['surf/**', 'config/spots.yaml', '.github/workflows/backtest.yml']
@@ -21,7 +21,7 @@ jobs:
         with: { python-version: '3.12', cache: pip }
       - run: pip install -r requirements.txt
       - run: python -m surf verify-stations
-      - run: python -u -m surf backtest --days ${{ inputs.days || 30 }} --north ${{ inputs.north || '51205' }} --db data/backtest.sqlite
+      - run: python -u -m surf backtest --days ${{ inputs.days || 30 }}${{ inputs.north && format(' --north {0}', inputs.north) || '' }} --db data/backtest.sqlite
       - uses: actions/upload-artifact@v4
         if: always()
         with:

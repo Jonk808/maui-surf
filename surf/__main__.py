@@ -18,7 +18,7 @@ from pathlib import Path
 
 from . import http, store
 from .export import exposure_json, write
-from .pipeline import ROOT, _iso, cfg, ingest_obs, ingest_srf, issue_gfs, refs_from, score, spot_track
+from .pipeline import ROOT, _iso, cfg, choose_refs, ingest_obs, ingest_srf, issue_gfs, nowcast, refs_from, score, spot_track
 from .sources import buoys, gfswave, met, news
 from .report import write_backtest_report, write_exposure_md
 
@@ -75,7 +75,6 @@ def cmd_verify_stations(a):
 
 def cmd_backtest(a):
     st, spots = cfg()
-    refs = refs_from(st, north=a.north)
     end = (datetime.fromisoformat(a.end).replace(tzinfo=timezone.utc) if a.end else utcnow()).replace(minute=0, second=0, microsecond=0)
     start = end - timedelta(days=a.days)
     db = store.connect(a.db)
@@ -83,7 +82,10 @@ def cmd_backtest(a):
     wind_series = met.metar_history(st["metar"]["icao"], start - timedelta(days=4), end)
     wind = met.wind_lookup(wind_series) if wind_series else None
     http.note('backtest: observations')
-    obs_report = ingest_obs(db, st, spots, refs, start - timedelta(days=3), end, wind=wind)
+    obs_report = ingest_obs(db, st, spots, None, start - timedelta(days=3), end, wind=wind)
+    refs = choose_refs(db, st, start, end, north=a.north)
+    http.note(f"references chosen: {list(refs)}")
+    obs_report["_nowcast"] = nowcast(db, spots, refs)
     print("obs", json.dumps(obs_report, indent=1), flush=True)
     http.note('backtest: NWS SRF archive')
     srf_n = ingest_srf(db, start - timedelta(days=1), end)
@@ -100,7 +102,7 @@ def cmd_backtest(a):
     http.note('backtest: scoring')
     sc = score(db, start, end)
     sc["inputs"] = {"observations": obs_report, "srf_rows": srf_n, "cycles": n, "wind_obs": len(wind_series),
-                    "north_ref": a.north, "cycles_utc": a.cycles}
+                    "refs": list(refs), "cycles_utc": a.cycles}
     Path(ROOT / "data/backtest.json").write_text(json.dumps(sc, indent=1))
     write_backtest_report(sc, spots, ROOT / "docs/verification-report.md")
     http.dump_log()
@@ -109,7 +111,6 @@ def cmd_backtest(a):
 
 def cmd_live(a):
     st, spots = cfg()
-    refs = refs_from(st, north=a.north)
     db = store.connect(a.db)
     now = utcnow()
     extra = {}
@@ -119,7 +120,10 @@ def cmd_live(a):
             wind_series[datetime.fromisoformat(m["time"])] = (m["wspd_kt"] * 0.5144, m["wdir"])
     extra["metar"] = sorted(met.metar(st["metar"]["icao"], hours=6), key=lambda x: x["time"], reverse=True)
     http.note('live: buoy spectra')
-    obs_rep = ingest_obs(db, st, spots, refs, now - timedelta(days=3), now, wind=met.wind_lookup(wind_series))
+    obs_rep = ingest_obs(db, st, spots, None, now - timedelta(days=3), now, wind=met.wind_lookup(wind_series))
+    refs = choose_refs(db, st, now - timedelta(days=3), now, north=a.north)
+    obs_rep["_nowcast"] = nowcast(db, spots, refs)
+    north_id = next(r for r in refs if refs[r]["sector"] == "north")
     extra["buoys"] = _latest_obs(db, st, obs_rep)
     # upstream lead indicator: is there >=13 s NW energy at 51001 now?
     up = extra["buoys"].get("51001", {})
@@ -130,17 +134,17 @@ def cmd_live(a):
     http.note('live: PacIOOS WW3')
     # regional model check at the north reference
     agreement, model_check = None, None
-    ww3 = met.erddap_point(st["models"]["erddap"], st["models"]["pacioos_ww3"], refs[a.north]["lat"], refs[a.north]["lon"],
+    ww3 = met.erddap_point(st["models"]["erddap"], st["models"]["pacioos_ww3"], refs[north_id]["lat"], refs[north_id]["lon"],
                            now, now + timedelta(hours=72))
     http.note('live: GFS-Wave')
     cyc = gfswave.latest_cycle(now)
     got = issue_gfs(db, cyc, spots, refs, upstream=upstream, track=spot_track(sc_prev))
-    if a.north not in got:  # NOMADS lag: fall back one cycle
+    if north_id not in got:  # NOMADS lag: fall back one cycle
         cyc -= timedelta(hours=6)
         got = issue_gfs(db, cyc, spots, refs, upstream=upstream, track=spot_track(sc_prev))
-    if ww3 and ww3["rows"] and a.north in got:
+    if ww3 and ww3["rows"] and north_id in got:
         hsvar = next((v for v in ww3["vars"] if v.lower() in ("thgt", "hs", "swh")), ww3["vars"][0])
-        g = {r["valid"].strftime("%Y-%m-%dT%H"): r["hs"] for r in got[a.north]}
+        g = {r["valid"].strftime("%Y-%m-%dT%H"): r["hs"] for r in got[north_id]}
         diffs = []
         for r in ww3["rows"]:
             k = (r["time"] or "")[:13]
@@ -151,6 +155,7 @@ def cmd_live(a):
             model_check = {"pacioos_var": hsvar, "median_rel_diff": round(agreement, 3), "n": len(diffs)}
             # re-issue with agreement in confidence
             issue_gfs(db, cyc, spots, refs, upstream=upstream, track=spot_track(sc_prev), agreement=agreement)
+    extra["refs"] = {r: st["buoys"][r]["name"] for r in refs}
     extra["model_check"] = model_check or {"status": "PacIOOS WW3 point not available this run"}
     # SWAN nearshore check at each spot (independent of our transform)
     http.note('live: SWAN')
@@ -269,7 +274,7 @@ def main(argv=None):
     for name in ("verify-stations", "backtest", "live", "exposure", "demo"):
         p = sub.add_parser(name)
         p.add_argument("--db", default=str(ROOT / "data/surf.sqlite"))
-        p.add_argument("--north", default="51205")
+        p.add_argument("--north", default=None)
         if name == "backtest":
             p.add_argument("--days", type=int, default=30)
             p.add_argument("--end", default=None)

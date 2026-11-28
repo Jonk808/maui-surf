@@ -22,6 +22,11 @@ LEADS = (24, 48, 72)
 def cfg():
     st = yaml.safe_load((ROOT / "config/stations.yaml").read_text())
     sp = yaml.safe_load((ROOT / "config/spots.yaml").read_text())["spots"]
+    chk = ROOT / "data/station_check.json"
+    if chk.exists():  # NDBC's own coordinates beat anything typed into the config
+        for sid, r in json.loads(chk.read_text()).get("buoys", {}).items():
+            if sid in st["buoys"] and r.get("ndbc_latlon"):
+                st["buoys"][sid]["lat"], st["buoys"][sid]["lon"] = r["ndbc_latlon"]
     return st, sp
 
 
@@ -29,6 +34,19 @@ def refs_from(st, north="51205", south="51213"):
     b = st["buoys"]
     return {north: {"lat": b[north]["lat"], "lon": b[north]["lon"], "sector": "north", "id": north},
             south: {"lat": b[south]["lat"], "lon": b[south]["lon"], "sector": "south", "id": south}}
+
+
+def choose_refs(db, st, start, end, north=None):
+    """First buoy in each reference chain with >= 24 observations in the window."""
+    def has(sid):
+        n = db.execute("SELECT COUNT(*) FROM observation WHERE station=? AND time BETWEEN ? AND ?",
+                       (sid, start.isoformat(), end.isoformat())).fetchone()[0]
+        return n >= 24
+    chains = st.get("references", {"north": ["51205"], "south": ["51213"]})
+    nch = [north] + [x for x in chains["north"] if x != north] if north else chains["north"]
+    n = next((x for x in nch if has(x)), nch[0])
+    s = next((x for x in chains["south"] if has(x)), chains["south"][0])
+    return refs_from(st, n, s)
 
 
 def _iso(t):
@@ -43,7 +61,7 @@ def _label(p):
 # ---------------------------------------------------------------- forecasts
 def issue_gfs(db, cycle, spots, refs, every_h=3, max_lead=120, upstream=None, track=None, agreement=None):
     """Fetch one GFS-Wave cycle and store reference + spot forecasts. Returns rows by station."""
-    want = list(refs) + ["51001", "51201"]
+    want = sorted(set(refs) | {"51001", "51201", "51205", "51212", "51213"})
     got = gfswave.fetch_cycle(cycle, want)
     issued = _iso(cycle)
     for stn, rows in got.items():
@@ -78,11 +96,16 @@ def ingest_obs(db, st, spots, refs, start, end, wind=None):
         if recs:
             store.put_obs(db, sid, recs, src)
     db.commit()
-    # spot nowcasts need both references at (about) the same hour
+    if refs is not None:
+        report["_nowcast"] = nowcast(db, spots, refs)
+    return report
+
+
+def nowcast(db, spots, refs):
+    """Run the spot transform on observed trains at the reference buoys."""
     obs = {r: _obs_series(db, r) for r in refs}
     if not all(obs.values()):
-        report["_nowcast"] = "skipped: " + ", ".join(r for r in refs if not obs[r]) + " has no observations in window"
-        return report
+        return "skipped: " + ", ".join(r for r in refs if not obs[r]) + " has no observations"
     times = sorted(obs[next(iter(refs))])
     n = 0
     for t in times:
@@ -99,8 +122,7 @@ def ingest_obs(db, st, spots, refs, start, end, wind=None):
                            (s["slug"], _iso(t), res["face_ft"][0], res["face_ft"][1], res["hb_m"], "+".join(refs)))
             n += 1
     db.commit()
-    report["_nowcast"] = f"{n} hours"
-    return report
+    return f"{n} hours from " + "+".join(refs)
 
 
 def _obs_series(db, station):
