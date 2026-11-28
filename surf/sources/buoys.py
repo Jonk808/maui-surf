@@ -74,21 +74,15 @@ def cdip_spectra(cdip_id: str, start: datetime | None = None, end: datetime | No
         import xarray as xr
     except ImportError:
         return
-    if archive:
-        url = f"{CDIP_DODS}/archive/{cdip_id}p1/{cdip_id}p1_historic.nc"
-        try:
-            ds = xr.open_dataset(url)
-        except Exception:
-            return
-    else:
-        b = http.get(f"{CDIP_FILE}/realtime/{cdip_id}p1_rt.nc", ttl=1500, binary=True, timeout=180)
-        if not b:
-            return
-        try:
-            ds = xr.open_dataset(io.BytesIO(b), engine="h5netcdf") if _has("h5netcdf") else _open_tmp(xr, b)
-        except Exception:
-            return
-    t = ds["waveTime"].values
+    # OPeNDAP: only the time slice we need crosses the network (realtime files hold months)
+    url = f"{CDIP_DODS}/archive/{cdip_id}p1/{cdip_id}p1_historic.nc" if archive else f"{CDIP_DODS}/realtime/{cdip_id}p1_rt.nc"
+    try:
+        http.note(f"cdip {cdip_id} open {url}")
+        ds = xr.open_dataset(url, decode_times=True)
+        t = ds["waveTime"].values
+    except Exception as e:
+        http.note(f"cdip {cdip_id} unavailable: {type(e).__name__}: {str(e)[:120]}")
+        return
     sel = np.ones(len(t), bool)
     if start is not None:
         sel &= t >= np.datetime64(start.replace(tzinfo=None))
@@ -96,12 +90,21 @@ def cdip_spectra(cdip_id: str, start: datetime | None = None, end: datetime | No
         sel &= t <= np.datetime64(end.replace(tzinfo=None))
     idx = np.nonzero(sel)[0]
     if len(idx) == 0:
+        http.note(f"cdip {cdip_id}: no records in window (last {t[-1] if len(t) else None})")
         return
-    f = ds["waveFrequency"].values
-    E = ds["waveEnergyDensity"].values[idx]
-    A1, B1 = ds["waveA1Value"].values[idx], ds["waveB1Value"].values[idx]
-    A2, B2 = ds["waveA2Value"].values[idx], ds["waveB2Value"].values[idx]
-    dp_rep = ds["waveDp"].values[idx]
+    sl = slice(int(idx[0]), int(idx[-1]) + 1)
+    try:
+        f = ds["waveFrequency"].values
+        sub = ds[["waveEnergyDensity", "waveA1Value", "waveB1Value", "waveA2Value", "waveB2Value", "waveDp"]].isel(waveTime=sl).load()
+    except Exception as e:
+        http.note(f"cdip {cdip_id} read failed: {type(e).__name__}")
+        return
+    idx = np.arange(sl.start, sl.stop)
+    E = sub["waveEnergyDensity"].values
+    A1, B1 = sub["waveA1Value"].values, sub["waveB1Value"].values
+    A2, B2 = sub["waveA2Value"].values, sub["waveB2Value"].values
+    dp_rep = sub["waveDp"].values
+    http.note(f"cdip {cdip_id}: {len(idx)} records")
     # Convention check on the first 50 records: mean dir from (a1,b1) at the peak vs waveDp
     k = np.nanargmax(E, axis=1)
     md = (np.degrees(np.arctan2(B1[np.arange(len(k)), k], A1[np.arange(len(k)), k])) + 360) % 360
@@ -153,6 +156,7 @@ def observe(station_cfg: dict, station_id: str, wind=None, start=None, end=None,
             hs, tp = bulk(f, ef)
             recs.append({"time": tm, "hs": round(hs, 2), "tp": round(tp, 1),
                          "parts": [p.as_dict() for p in parts]})
+        http.note(f"obs {station_id} via {src}: {len(recs)} hourly spectra")
         if recs:
             return f"{src}:{station_cfg.get('cdip') if src == 'cdip' else station_id}", recs
     return None, []

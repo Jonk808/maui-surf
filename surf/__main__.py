@@ -82,8 +82,10 @@ def cmd_backtest(a):
     # observations cover the verification window plus 3 days before (persistence at issue time)
     wind_series = met.metar_history(st["metar"]["icao"], start - timedelta(days=4), end)
     wind = met.wind_lookup(wind_series) if wind_series else None
+    http.note('backtest: observations')
     obs_report = ingest_obs(db, st, spots, refs, start - timedelta(days=3), end, wind=wind)
     print("obs", json.dumps(obs_report, indent=1), flush=True)
+    http.note('backtest: NWS SRF archive')
     srf_n = ingest_srf(db, start - timedelta(days=1), end)
     print("srf rows", srf_n, flush=True)
     cyc = start - timedelta(days=3)
@@ -95,6 +97,7 @@ def cmd_backtest(a):
             n += bool(got)
             print(cyc.isoformat(), {k: len(v) for k, v in got.items()}, flush=True)
         cyc += timedelta(hours=6)
+    http.note('backtest: scoring')
     sc = score(db, start, end)
     sc["inputs"] = {"observations": obs_report, "srf_rows": srf_n, "cycles": n, "wind_obs": len(wind_series),
                     "north_ref": a.north, "cycles_utc": a.cycles}
@@ -115,17 +118,21 @@ def cmd_live(a):
         if m["wdir"] is not None and m["wspd_kt"] is not None:
             wind_series[datetime.fromisoformat(m["time"])] = (m["wspd_kt"] * 0.5144, m["wdir"])
     extra["metar"] = sorted(met.metar(st["metar"]["icao"], hours=6), key=lambda x: x["time"], reverse=True)
-    obs_rep = ingest_obs(db, st, spots, refs, now - timedelta(days=4), now, wind=met.wind_lookup(wind_series))
+    http.note('live: buoy spectra')
+    obs_rep = ingest_obs(db, st, spots, refs, now - timedelta(days=3), now, wind=met.wind_lookup(wind_series))
     extra["buoys"] = _latest_obs(db, st, obs_rep)
     # upstream lead indicator: is there >=13 s NW energy at 51001 now?
     up = extra["buoys"].get("51001", {})
     has_long = any(p["tp"] >= 13 and 280 <= p["dp"] <= 360 and p["hs"] >= 0.5 for p in up.get("parts", []))
     upstream = {s["slug"]: has_long for s in spots if s["nws_shore"] == "north"}
+    http.note('live: scoring')
     sc_prev = score(db, now - timedelta(days=30), now)
+    http.note('live: PacIOOS WW3')
     # regional model check at the north reference
     agreement, model_check = None, None
     ww3 = met.erddap_point(st["models"]["erddap"], st["models"]["pacioos_ww3"], refs[a.north]["lat"], refs[a.north]["lon"],
                            now, now + timedelta(hours=72))
+    http.note('live: GFS-Wave')
     cyc = gfswave.latest_cycle(now)
     got = issue_gfs(db, cyc, spots, refs, upstream=upstream, track=spot_track(sc_prev))
     if a.north not in got:  # NOMADS lag: fall back one cycle
@@ -146,6 +153,7 @@ def cmd_live(a):
             issue_gfs(db, cyc, spots, refs, upstream=upstream, track=spot_track(sc_prev), agreement=agreement)
     extra["model_check"] = model_check or {"status": "PacIOOS WW3 point not available this run"}
     # SWAN nearshore check at each spot (independent of our transform)
+    http.note('live: SWAN')
     swan = {}
     for s in spots:
         la, lo = s["sea_point"]
@@ -156,6 +164,7 @@ def cmd_live(a):
             if vals:
                 swan[s["slug"]] = {"var": hv, "hs_m_next24_max": round(max(vals), 2), "time": r["rows"][0]["time"]}
     extra["swan"] = swan
+    http.note('live: wind, tide, NWS, news')
     extra["winds"] = {s["slug"]: met.nws_point_wind(*s["sea_point"]) for s in spots}
     extra["tides"] = met.tide_predictions(st["tide"]["coops"], start=now - timedelta(hours=12), days=3)
     srf = met.nws_srf_latest()

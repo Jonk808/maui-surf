@@ -71,6 +71,7 @@ def ingest_obs(db, st, spots, refs, start, end, wind=None):
     the same transform on observed trains. Returns a source report."""
     report = {}
     for sid, scfg in st["buoys"].items():
+        http.note(f"obs {sid}")
         src, recs = buoys.observe(scfg, sid, wind=wind, start=start, end=end)
         report[sid] = {"source": src, "n": len(recs),
                        "first": _iso(recs[0]["time"]) if recs else None, "last": _iso(recs[-1]["time"]) if recs else None}

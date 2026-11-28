@@ -13,9 +13,16 @@ import requests
 UA = os.environ.get("SURF_UA", "maui-surf/0.1 (github.com/Jonk808/maui-surf)")
 CACHE = Path(os.environ.get("SURF_CACHE", "data/cache"))
 LOG: list[dict] = []
+FAILS: dict[str, int] = {}
+T0 = time.time()
 
 
-def get(url: str, *, params=None, ttl: float = 3000, binary=False, timeout=60, retries=3, headers=None):
+def note(msg):
+    """Timestamped progress line (shows up in the Actions log)."""
+    print(f"[{time.time() - T0:7.1f}s] {msg}", flush=True)
+
+
+def get(url: str, *, params=None, ttl: float = 3000, binary=False, timeout=30, retries=2, headers=None):
     """GET with cache (ttl seconds; ttl<0 = cache forever). Returns text/bytes or None."""
     key = hashlib.sha1((url + json.dumps(params or {}, sort_keys=True)).encode()).hexdigest()
     p = CACHE / key[:2] / key
@@ -23,6 +30,10 @@ def get(url: str, *, params=None, ttl: float = 3000, binary=False, timeout=60, r
         data = p.read_bytes()
         LOG.append({"url": url, "status": "cache"})
         return data if binary else data.decode("utf-8", "replace")
+    host = url.split("/")[2]
+    if FAILS.get(host, 0) >= 3:  # circuit breaker: a dead host costs at most 3 timeouts per run
+        LOG.append({"url": url, "status": "skipped (host failing)"})
+        return None
     h = {"User-Agent": UA}
     if headers:
         h.update(headers)
@@ -40,8 +51,12 @@ def get(url: str, *, params=None, ttl: float = 3000, binary=False, timeout=60, r
                 break
         except requests.RequestException as e:  # network hiccup: back off and retry
             err = type(e).__name__
+            FAILS[host] = FAILS.get(host, 0) + 1
+            if FAILS[host] >= 3:
+                break
         time.sleep(2 * (i + 1))
     LOG.append({"url": url, "status": err})
+    note(f"FAIL {err} {url[:120]}")
     return None
 
 

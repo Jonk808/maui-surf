@@ -13,7 +13,7 @@ concurrency: { group: hourly, cancel-in-progress: false }
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,7 +27,7 @@ jobs:
       - uses: actions/cache@v4
         with: { path: data/cache, key: "cache-${{ github.run_id }}", restore-keys: cache- }
       - run: python -m pytest -q tests
-      - run: python -m surf live
+      - run: python -u -m surf live
         env:
           REPORTS_URL: ${{ vars.REPORTS_URL }}
           REPORTS_TOKEN: ${{ secrets.REPORTS_TOKEN }}
