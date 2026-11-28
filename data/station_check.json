@@ -1,5 +1,5 @@
 {
- "checked": "2026-11-28T10:31:25Z",
+ "checked": "2026-11-28T11:04:46Z",
  "buoys": {
   "51205": {
    "name_cfg": "Pauwela, Maui",
@@ -10,7 +10,7 @@
    ],
    "ndbc_last_obs": "2026-10-13T18:56:00Z",
    "cdip_last_obs": null,
-   "in_gfswave_bulletins": true
+   "in_gfswave_bulletins": false
   },
   "51001": {
    "name_cfg": "NW Hawaii One (NDBC)",
@@ -19,8 +19,8 @@
     24.475,
     -162.03
    ],
-   "ndbc_last_obs": "2026-11-28T09:50:00Z",
-   "in_gfswave_bulletins": true
+   "ndbc_last_obs": "2026-11-28T10:20:00Z",
+   "in_gfswave_bulletins": false
   },
   "51201": {
    "name_cfg": "Waimea Bay, Oahu",
@@ -29,9 +29,9 @@
     21.671,
     -158.118
    ],
-   "ndbc_last_obs": "2026-11-28T09:56:00Z",
-   "cdip_last_obs": null,
-   "in_gfswave_bulletins": true
+   "ndbc_last_obs": "2026-11-28T10:26:00Z",
+   "cdip_last_obs": "2026-11-28T09:30:00Z",
+   "in_gfswave_bulletins": false
   },
   "51213": {
    "name_cfg": "Kaumalapau Southwest, Lanai",
@@ -42,7 +42,7 @@
    ],
    "ndbc_last_obs": null,
    "cdip_last_obs": null,
-   "in_gfswave_bulletins": true
+   "in_gfswave_bulletins": false
   },
   "51212": {
    "name_cfg": "Barbers Point (Kalaeloa), Oahu",
@@ -53,38 +53,15 @@
    ],
    "ndbc_last_obs": "2026-11-12T03:30:00Z",
    "cdip_last_obs": null,
-   "in_gfswave_bulletins": true
+   "in_gfswave_bulletins": false
   }
  },
  "other": {
-  "gfswave_cycle": "2026-11-28T00:00:00Z",
-  "gfswave_points_total": 918,
-  "gfswave_hawaii_points": [
-   "51000",
-   "51001",
-   "51002",
-   "51003",
-   "51004",
-   "51028",
-   "51100",
-   "51101",
-   "51200",
-   "51201",
-   "51202",
-   "51203",
-   "51204",
-   "51205",
-   "51206",
-   "51207",
-   "51208",
-   "51209",
-   "51210",
-   "51211",
-   "51212",
-   "51213"
-  ],
+  "gfswave_cycle": "2026-11-28T06:00:00Z",
+  "gfswave_points_total": 0,
+  "gfswave_hawaii_points": [],
   "coops_1615680": true,
-  "metar_PHOG": "METAR PHOG 280954Z AUTO 08006KT 10SM FEW041 FEW060 19/16 A3008 RMK AO2 SLP192 T01940156 402610189 TSNO",
+  "metar_PHOG": "METAR PHOG 281054Z AUTO 03007KT 10SM FEW030 FEW039 OVC055 20/16 A3008 RMK AO2 SLP189 T02000161 TSNO",
   "ww3_hawaii": {
    "exists": true,
    "time_coverage_end": "2026-12-04T18:00:00Z",
