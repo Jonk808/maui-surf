@@ -102,27 +102,35 @@ def ingest_obs(db, st, spots, refs, start, end, wind=None):
 
 
 def nowcast(db, spots, refs):
-    """Run the spot transform on observed trains at the reference buoys."""
+    """Run the spot transform on observed trains at the reference buoys.
+
+    Works per sector: a north-shore spot only needs the north buoy, a south-shore spot
+    only the south buoy, so one dead buoy doesn't blank the other coast."""
     obs = {r: _obs_series(db, r) for r in refs}
-    if not all(obs.values()):
-        return "skipped: " + ", ".join(r for r in refs if not obs[r]) + " has no observations"
-    times = sorted(obs[next(iter(refs))])
+    if not any(obs.values()):
+        return "skipped: no reference buoy has observations"
+    times = sorted(set().union(*[set(v) for v in obs.values()]))
+    times = [t for i, t in enumerate(times) if i == 0 or (t - times[i - 1]).total_seconds() >= 3000]
     n = 0
     for t in times:
-        parts = {}
+        parts, have = {}, set()
         for r in refs:
-            rec = _nearest(obs[r], t, 5400)
-            if rec is None:
-                break
-            parts[r] = rec["parts"]
-        else:
-            for s in spots:
-                res = forecast_spot(s, parts, refs)
-                db.execute("INSERT OR REPLACE INTO spot_nowcast VALUES(?,?,?,?,?,?)",
-                           (s["slug"], _iso(t), res["face_ft"][0], res["face_ft"][1], res["hb_m"], "+".join(refs)))
-            n += 1
+            rec = _nearest(obs[r], t, 2400) if obs[r] else None
+            parts[r] = rec["parts"] if rec else []
+            if rec:
+                have.add(refs[r]["sector"])
+        wrote = False
+        for s_ in spots:
+            need = "north" if s_.get("nws_shore") in ("north", "east") else "south"
+            if need not in have:
+                continue
+            res = forecast_spot(s_, parts, refs)
+            db.execute("INSERT OR REPLACE INTO spot_nowcast VALUES(?,?,?,?,?,?)",
+                       (s_["slug"], _iso(t), res["face_ft"][0], res["face_ft"][1], res["hb_m"], "+".join(sorted(have))))
+            wrote = True
+        n += wrote
     db.commit()
-    return f"{n} hours from " + "+".join(refs)
+    return f"{n} hours from " + "+".join(f"{r}({len(obs[r])})" for r in refs)
 
 
 def _obs_series(db, station):
