@@ -7,6 +7,8 @@ has scored.
 
 Static Astro site, rebuilt hourly by GitHub Actions and served from GitHub Pages. $0.
 
+Live site: https://jonk808.github.io/maui-surf/
+
 ## How a forecast is made
 
 1. **Swell trains.** NOAA GFS-Wave station bulletins give partitioned swell (Hs, Tp, dir) at
