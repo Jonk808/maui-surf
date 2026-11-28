@@ -215,6 +215,38 @@ def _pull_reports(db):
                    (r["id"], r["spot"], r["time"], r["face_ft"], r.get("quality"), (r.get("note") or "")[:280], r.get("received")))
 
 
+def cmd_diagnose(a):
+    """Print model vs observed partitions side by side (for the Actions log)."""
+    st, spots = cfg()
+    db = store.connect(":memory:")
+    end = utcnow().replace(minute=0, second=0, microsecond=0) - timedelta(hours=1)
+    start = end - timedelta(days=a.days)
+    for sid in a.stations:
+        src, recs = buoys.observe(st["buoys"][sid], sid, start=start, end=end, prefer="ndbc")
+        bulk = {r["time"].replace(minute=0): r for r in buoys.ndbc_bulk(sid)}
+        cyc = (start).replace(hour=0)
+        model = {}
+        while cyc < end - timedelta(hours=24):
+            for r in gfswave.fetch_cycle(cyc, [sid]).get(sid, []):
+                if r["lead_h"] == 24:
+                    model[r["valid"]] = r
+            cyc += timedelta(hours=12)
+        print(f"\n==== {sid} via {src}: {len(recs)} obs, {len(model)} model rows (24 h lead)")
+        for r in recs:
+            t = r["time"].replace(minute=0)
+            m = model.get(t)
+            if not m:
+                continue
+            b = bulk.get(t) or bulk.get(r["time"].replace(minute=0) + timedelta(hours=1))
+            print(f"{t:%m-%d %HZ} obsHs {r['hs']:.2f} (ndbc WVHT {b and b['hs']} DPD {b and b['tp']} MWD {b and b['dp']}) | modelHs {m['hs']:.2f}")
+            print("   obs  :", "; ".join(f"{p['hs']:.2f}m {p['tp']:.1f}s {p['dp']:.0f}{'*' if p['windsea'] else ''}" for p in r["parts"]))
+            print("   model:", "; ".join(f"{p['hs']:.2f}m {p['tp']:.1f}s {p['dp']:.0f}{'*' if p['windsea'] else ''}" for p in m["parts"]))
+    raw = http.get(f"https://www.ndbc.noaa.gov/data/realtime2/{a.stations[0]}.swdir", ttl=0)
+    print("\nraw swdir head:\n" + "\n".join((raw or "").splitlines()[:3])[:600])
+    raw = http.get(f"https://www.ndbc.noaa.gov/data/realtime2/{a.stations[0]}.swr1", ttl=0)
+    print("raw swr1 head:\n" + "\n".join((raw or "").splitlines()[:3])[:600])
+
+
 def cmd_exposure(a):
     _, spots = cfg()
     write_exposure_md(spots, exposure_json(spots), ROOT / "docs/exposure-tables.md")
@@ -271,7 +303,7 @@ def cmd_demo(a):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="surf")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("verify-stations", "backtest", "live", "exposure", "demo"):
+    for name in ("verify-stations", "backtest", "live", "exposure", "demo", "diagnose"):
         p = sub.add_parser(name)
         p.add_argument("--db", default=str(ROOT / "data/surf.sqlite"))
         p.add_argument("--north", default=None)
@@ -279,9 +311,12 @@ def main(argv=None):
             p.add_argument("--days", type=int, default=30)
             p.add_argument("--end", default=None)
             p.add_argument("--cycles", type=int, nargs="+", default=[0, 12])
+        if name == "diagnose":
+            p.add_argument("--days", type=int, default=3)
+            p.add_argument("--stations", nargs="+", default=["51001", "51201"])
     a = ap.parse_args(argv)
     {"verify-stations": cmd_verify_stations, "backtest": cmd_backtest, "live": cmd_live,
-     "exposure": cmd_exposure, "demo": cmd_demo}[a.cmd](a)
+     "exposure": cmd_exposure, "demo": cmd_demo, "diagnose": cmd_diagnose}[a.cmd](a)
 
 
 if __name__ == "__main__":
