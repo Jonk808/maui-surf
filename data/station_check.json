@@ -1,5 +1,5 @@
 {
- "checked": "2026-11-28T19:22:02Z",
+ "checked": "2026-12-01T04:50:04Z",
  "buoys": {
   "51205": {
    "name_cfg": "Pauwela, Maui",
@@ -8,7 +8,7 @@
     21.018,
     -156.421
    ],
-   "ndbc_last_obs": "2026-10-13T18:56:00Z",
+   "ndbc_last_obs": null,
    "cdip_last_obs": null,
    "in_gfswave_bulletins": true
   },
@@ -19,7 +19,7 @@
     24.475,
     -162.03
    ],
-   "ndbc_last_obs": "2026-11-28T18:50:00Z",
+   "ndbc_last_obs": "2026-12-01T04:20:00Z",
    "in_gfswave_bulletins": true
   },
   "51201": {
@@ -29,8 +29,8 @@
     21.671,
     -158.118
    ],
-   "ndbc_last_obs": "2026-11-28T18:56:00Z",
-   "cdip_last_obs": "2026-11-28T18:30:00Z",
+   "ndbc_last_obs": "2026-12-01T03:56:00Z",
+   "cdip_last_obs": "2026-12-01T04:00:00Z",
    "in_gfswave_bulletins": true
   },
   "51213": {
@@ -57,7 +57,7 @@
   }
  },
  "other": {
-  "gfswave_cycle": "2026-11-28T12:00:00Z",
+  "gfswave_cycle": "2026-11-30T18:00:00Z",
   "gfswave_points_total": 918,
   "gfswave_hawaii_points": [
    "51000",
@@ -84,10 +84,10 @@
    "51213"
   ],
   "coops_1615680": true,
-  "metar_PHOG": "METAR PHOG 281854Z 05007KT 10SM -RA SCT035 BKN055 23/15 A3010 RMK AO2 RAB54 SLP199 P0000 T02280150",
+  "metar_PHOG": "METAR PHOG 010354Z 05021G32KT 10SM FEW040 SCT050 24/17 A3004 RMK AO2 PK WND 04032/0350 SLP176 T02440167 $",
   "ww3_hawaii": {
    "exists": true,
-   "time_coverage_end": "2026-12-04T18:00:00Z",
+   "time_coverage_end": "2026-12-07T18:00:00Z",
    "variables": [
     "Tdir",
     "Tper",
@@ -102,7 +102,7 @@
   },
   "swan_maui": {
    "exists": true,
-   "time_coverage_end": "2026-12-04T18:00:00Z",
+   "time_coverage_end": "2026-12-07T18:00:00Z",
    "variables": [
     "mdir",
     "mper",
@@ -111,7 +111,7 @@
     "shgt"
    ]
   },
-  "nws_srf_latest": "2026-11-28T17:47:00+00:00",
+  "nws_srf_latest": "2026-12-01T01:16:00+00:00",
   "meta_oembed_tokenless": true
  }
 }
