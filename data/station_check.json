@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-01T04:50:04Z",
+ "checked": "2026-12-08T03:41:00Z",
  "buoys": {
   "51205": {
    "name_cfg": "Pauwela, Maui",
@@ -19,7 +19,7 @@
     24.475,
     -162.03
    ],
-   "ndbc_last_obs": "2026-12-01T04:20:00Z",
+   "ndbc_last_obs": "2026-12-08T03:10:00Z",
    "in_gfswave_bulletins": true
   },
   "51201": {
@@ -29,8 +29,8 @@
     21.671,
     -158.118
    ],
-   "ndbc_last_obs": "2026-12-01T03:56:00Z",
-   "cdip_last_obs": "2026-12-01T04:00:00Z",
+   "ndbc_last_obs": "2026-12-08T02:56:00Z",
+   "cdip_last_obs": "2026-12-08T03:00:00Z",
    "in_gfswave_bulletins": true
   },
   "51213": {
@@ -57,7 +57,7 @@
   }
  },
  "other": {
-  "gfswave_cycle": "2026-11-30T18:00:00Z",
+  "gfswave_cycle": "2026-12-07T18:00:00Z",
   "gfswave_points_total": 918,
   "gfswave_hawaii_points": [
    "51000",
@@ -84,34 +84,18 @@
    "51213"
   ],
   "coops_1615680": true,
-  "metar_PHOG": "METAR PHOG 010354Z 05021G32KT 10SM FEW040 SCT050 24/17 A3004 RMK AO2 PK WND 04032/0350 SLP176 T02440167 $",
+  "metar_PHOG": "METAR PHOG 080254Z 05023G35KT 8SM -RA FEW045 SCT060 24/18 A3006 RMK AO2 PK WND 06039/0159 RAB52 SLP185 P0000 60000 T02390183 53002 $",
   "ww3_hawaii": {
-   "exists": true,
-   "time_coverage_end": "2026-12-07T18:00:00Z",
-   "variables": [
-    "Tdir",
-    "Tper",
-    "Thgt",
-    "sdir",
-    "sper",
-    "shgt",
-    "wdir",
-    "wper",
-    "whgt"
-   ]
+   "exists": false,
+   "time_coverage_end": null,
+   "variables": []
   },
   "swan_maui": {
-   "exists": true,
-   "time_coverage_end": "2026-12-07T18:00:00Z",
-   "variables": [
-    "mdir",
-    "mper",
-    "pdir",
-    "pper",
-    "shgt"
-   ]
+   "exists": false,
+   "time_coverage_end": null,
+   "variables": []
   },
-  "nws_srf_latest": "2026-12-01T01:16:00+00:00",
+  "nws_srf_latest": "2026-12-08T01:03:00+00:00",
   "meta_oembed_tokenless": true
  }
 }
