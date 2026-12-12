@@ -1,0 +1,243 @@
+[
+ {
+  "url": "https://aviationweather.gov/api/data/metar?ids=PHOG&format=json&hours=72",
+  "status": 200,
+  "bytes": 40919
+ },
+ {
+  "url": "https://aviationweather.gov/api/data/metar?ids=PHOG&format=json&hours=6",
+  "status": 200,
+  "bytes": 3280
+ },
+ {
+  "url": "https://www.ndbc.noaa.gov/data/realtime2/51205.data_spec",
+  "status": 404
+ },
+ {
+  "url": "https://www.ndbc.noaa.gov/data/realtime2/51001.data_spec",
+  "status": 200,
+  "bytes": 1421421
+ },
+ {
+  "url": "https://www.ndbc.noaa.gov/data/realtime2/51001.swdir",
+  "status": 200,
+  "bytes": 1349706
+ },
+ {
+  "url": "https://www.ndbc.noaa.gov/data/realtime2/51001.swdir2",
+  "status": 200,
+  "bytes": 1356648
+ },
+ {
+  "url": "https://www.ndbc.noaa.gov/data/realtime2/51001.swr1",
+  "status": 200,
+  "bytes": 1352753
+ },
+ {
+  "url": "https://www.ndbc.noaa.gov/data/realtime2/51001.swr2",
+  "status": 200,
+  "bytes": 1352753
+ },
+ {
+  "url": "https://www.ndbc.noaa.gov/data/realtime2/51213.data_spec",
+  "status": 404
+ },
+ {
+  "url": "https://pae-paha.pacioos.hawaii.edu/erddap/info/ww3_hawaii/index.json",
+  "status": "cache"
+ },
+ {
+  "url": "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/ww3_hawaii.csv?Tdir[(2026-12-12T07:36:21Z):1:(2026-12-15T07:36:21Z)][0][(21.671)][(201.882)],Tper[(2026-12-12T07:36:21Z):1:(2026-12-15T07:36:21Z)][0][(21.671)][(201.882)],Thgt[(2026-12-12T07:36:21Z):1:(2026-12-15T07:36:21Z)][0][(21.671)][(201.882)],sdir[(2026-12-12T07:36:21Z):1:(2026-12-15T07:36:21Z)][0][(21.671)][(201.882)],sper[(2026-12-12T07:36:21Z):1:(2026-12-15T07:36:21Z)][0][(21.671)][(201.882)],shgt[(2026-12-12T07:36:21Z):1:(2026-12-15T07:36:21Z)][0][(21.671)][(201.882)],wdir[(2026-12-12T07:36:21Z):1:(2026-12-15T07:36:21Z)][0][(21.671)][(201.882)],wper[(2026-12-12T07:36:21Z):1:(2026-12-15T07:36:21Z)][0][(21.671)][(201.882)],whgt[(2026-12-12T07:36:21Z):1:(2026-12-15T07:36:21Z)][0][(21.671)][(201.882)]",
+  "status": "ConnectTimeout"
+ },
+ {
+  "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod/gfs.20261212/00/wave/station/bulls.t00z/gfswave.51001.bull",
+  "status": 200,
+  "bytes": 52063
+ },
+ {
+  "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod/gfs.20261212/00/wave/station/bulls.t00z/gfswave.51201.bull",
+  "status": 200,
+  "bytes": 52063
+ },
+ {
+  "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod/gfs.20261212/00/wave/station/bulls.t00z/gfswave.51205.bull",
+  "status": 200,
+  "bytes": 52063
+ },
+ {
+  "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod/gfs.20261212/00/wave/station/bulls.t00z/gfswave.51212.bull",
+  "status": 200,
+  "bytes": 52063
+ },
+ {
+  "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod/gfs.20261212/00/wave/station/bulls.t00z/gfswave.51213.bull",
+  "status": 200,
+  "bytes": 52063
+ },
+ {
+  "url": "https://pae-paha.pacioos.hawaii.edu/erddap/info/swan_maui/index.json",
+  "status": "cache"
+ },
+ {
+  "url": "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/swan_maui.csv?mdir[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.948)][(203.643)],mper[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.948)][(203.643)],pdir[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.948)][(203.643)],pper[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.948)][(203.643)],shgt[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.948)][(203.643)]",
+  "status": "ConnectTimeout"
+ },
+ {
+  "url": "https://pae-paha.pacioos.hawaii.edu/erddap/info/swan_maui/index.json",
+  "status": "cache"
+ },
+ {
+  "url": "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/swan_maui.csv?mdir[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.958)][(203.703)],mper[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.958)][(203.703)],pdir[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.958)][(203.703)],pper[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.958)][(203.703)],shgt[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.958)][(203.703)]",
+  "status": "skipped (host failing)"
+ },
+ {
+  "url": "https://pae-paha.pacioos.hawaii.edu/erddap/info/swan_maui/index.json",
+  "status": "cache"
+ },
+ {
+  "url": "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/swan_maui.csv?mdir[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(21.026)][(203.355)],mper[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(21.026)][(203.355)],pdir[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(21.026)][(203.355)],pper[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(21.026)][(203.355)],shgt[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(21.026)][(203.355)]",
+  "status": "skipped (host failing)"
+ },
+ {
+  "url": "https://pae-paha.pacioos.hawaii.edu/erddap/info/swan_maui/index.json",
+  "status": "cache"
+ },
+ {
+  "url": "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/swan_maui.csv?mdir[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.918)][(203.568)],mper[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.918)][(203.568)],pdir[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.918)][(203.568)],pper[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.918)][(203.568)],shgt[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.918)][(203.568)]",
+  "status": "skipped (host failing)"
+ },
+ {
+  "url": "https://pae-paha.pacioos.hawaii.edu/erddap/info/swan_maui/index.json",
+  "status": "cache"
+ },
+ {
+  "url": "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/swan_maui.csv?mdir[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.862)][(203.31)],mper[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.862)][(203.31)],pdir[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.862)][(203.31)],pper[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.862)][(203.31)],shgt[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.862)][(203.31)]",
+  "status": "skipped (host failing)"
+ },
+ {
+  "url": "https://pae-paha.pacioos.hawaii.edu/erddap/info/swan_maui/index.json",
+  "status": "cache"
+ },
+ {
+  "url": "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/swan_maui.csv?mdir[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.738)][(203.53)],mper[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.738)][(203.53)],pdir[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.738)][(203.53)],pper[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.738)][(203.53)],shgt[(2026-12-12T07:36:21Z):1:(2026-12-13T07:36:21Z)][0][(20.738)][(203.53)]",
+  "status": "skipped (host failing)"
+ },
+ {
+  "url": "https://api.weather.gov/points/20.9480,-156.3570",
+  "status": "cache"
+ },
+ {
+  "url": "https://api.weather.gov/gridpoints/HFO/217,129",
+  "status": 200,
+  "bytes": 120979
+ },
+ {
+  "url": "https://api.weather.gov/points/20.9580,-156.2970",
+  "status": "cache"
+ },
+ {
+  "url": "https://api.weather.gov/gridpoints/HFO/220,129",
+  "status": 200,
+  "bytes": 132108
+ },
+ {
+  "url": "https://api.weather.gov/points/21.0260,-156.6450",
+  "status": "cache"
+ },
+ {
+  "url": "https://api.weather.gov/gridpoints/HFO/205,132",
+  "status": 200,
+  "bytes": 123032
+ },
+ {
+  "url": "https://api.weather.gov/points/20.9180,-156.4320",
+  "status": "cache"
+ },
+ {
+  "url": "https://api.weather.gov/gridpoints/HFO/214,127",
+  "status": 200,
+  "bytes": 126514
+ },
+ {
+  "url": "https://api.weather.gov/points/20.8620,-156.6900",
+  "status": "cache"
+ },
+ {
+  "url": "https://api.weather.gov/gridpoints/HFO/203,125",
+  "status": 200,
+  "bytes": 126238
+ },
+ {
+  "url": "https://api.weather.gov/points/20.7380,-156.4700",
+  "status": "cache"
+ },
+ {
+  "url": "https://api.weather.gov/gridpoints/HFO/212,119",
+  "status": 200,
+  "bytes": 118121
+ },
+ {
+  "url": "https://aviationweather.gov/api/data/metar",
+  "status": "cache"
+ },
+ {
+  "url": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=PHOG&data=sknt&data=drct&tz=Etc%2FUTC&format=onlycomma&year1=2026&month1=11&day1=27&year2=2026&month2=12&day2=12&missing=empty&latlon=no",
+  "status": 200,
+  "bytes": 157847
+ },
+ {
+  "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=1615680&product=predictions&datum=MLLW&units=metric&time_zone=gmt&format=json&interval=hilo&begin_date=20261211+19%3A36&end_date=20261214+19%3A36&application=maui-surf",
+  "status": 200,
+  "bytes": 624
+ },
+ {
+  "url": "https://api.weather.gov/products/types/SRF/locations/HFO",
+  "status": 200,
+  "bytes": 8939
+ },
+ {
+  "url": "https://api.weather.gov/products/07d033bb-15e8-4283-9d71-fc96e745e469",
+  "status": 200,
+  "bytes": 10883
+ },
+ {
+  "url": "https://api.weather.gov/alerts/active?area=HI",
+  "status": 200,
+  "bytes": 9227
+ },
+ {
+  "url": "https://dlnr.hawaii.gov/blog/feed/",
+  "status": 200,
+  "bytes": 683
+ },
+ {
+  "url": "https://www.mauicounty.gov/RSSFeed.aspx?ModID=1&CID=All-newsflash.xml",
+  "status": 200,
+  "bytes": 98537
+ },
+ {
+  "url": "https://health.hawaii.gov/news/feed/",
+  "status": 200,
+  "bytes": 10097
+ },
+ {
+  "url": "https://health.hawaii.gov/cwb/feed/",
+  "status": 200,
+  "bytes": 10075
+ },
+ {
+  "url": "https://mauinow.com/feed/",
+  "status": 200,
+  "bytes": 58629
+ },
+ {
+  "url": "https://www.mauinews.com/feed/",
+  "status": 404
+ },
+ {
+  "url": "https://www.hawaiinewsnow.com/arc/outboundfeeds/rss/?outputType=xml",
+  "status": 200,
+  "bytes": 83408
+ }
+]
