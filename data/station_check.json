@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-08T03:41:00Z",
+ "checked": "2026-12-15T11:34:54Z",
  "buoys": {
   "51205": {
    "name_cfg": "Pauwela, Maui",
@@ -19,7 +19,7 @@
     24.475,
     -162.03
    ],
-   "ndbc_last_obs": "2026-12-08T03:10:00Z",
+   "ndbc_last_obs": "2026-12-15T11:00:00Z",
    "in_gfswave_bulletins": true
   },
   "51201": {
@@ -29,8 +29,8 @@
     21.671,
     -158.118
    ],
-   "ndbc_last_obs": "2026-12-08T02:56:00Z",
-   "cdip_last_obs": "2026-12-08T03:00:00Z",
+   "ndbc_last_obs": "2026-12-15T10:56:00Z",
+   "cdip_last_obs": "2026-12-15T11:00:00Z",
    "in_gfswave_bulletins": true
   },
   "51213": {
@@ -51,13 +51,13 @@
     21.323,
     -158.149
    ],
-   "ndbc_last_obs": "2026-11-12T03:30:00Z",
-   "cdip_last_obs": null,
+   "ndbc_last_obs": "2026-12-15T11:00:00Z",
+   "cdip_last_obs": "2026-12-15T10:00:00Z",
    "in_gfswave_bulletins": true
   }
  },
  "other": {
-  "gfswave_cycle": "2026-12-07T18:00:00Z",
+  "gfswave_cycle": "2026-12-15T06:00:00Z",
   "gfswave_points_total": 918,
   "gfswave_hawaii_points": [
    "51000",
@@ -84,18 +84,34 @@
    "51213"
   ],
   "coops_1615680": true,
-  "metar_PHOG": "METAR PHOG 080254Z 05023G35KT 8SM -RA FEW045 SCT060 24/18 A3006 RMK AO2 PK WND 06039/0159 RAB52 SLP185 P0000 60000 T02390183 53002 $",
+  "metar_PHOG": "METAR PHOG 151054Z AUTO 05012KT 10SM SCT040 BKN049 23/18 A3014 RMK AO2 RAB07E17 SLP210 P0000 T02280183 TSNO $",
   "ww3_hawaii": {
-   "exists": false,
-   "time_coverage_end": null,
-   "variables": []
+   "exists": true,
+   "time_coverage_end": "2026-12-21T18:00:00Z",
+   "variables": [
+    "Tdir",
+    "Tper",
+    "Thgt",
+    "sdir",
+    "sper",
+    "shgt",
+    "wdir",
+    "wper",
+    "whgt"
+   ]
   },
   "swan_maui": {
-   "exists": false,
-   "time_coverage_end": null,
-   "variables": []
+   "exists": true,
+   "time_coverage_end": "2026-12-21T18:00:00Z",
+   "variables": [
+    "mdir",
+    "mper",
+    "pdir",
+    "pper",
+    "shgt"
+   ]
   },
-  "nws_srf_latest": "2026-12-08T01:03:00+00:00",
+  "nws_srf_latest": "2026-12-15T01:53:00+00:00",
   "meta_oembed_tokenless": true
  }
 }
