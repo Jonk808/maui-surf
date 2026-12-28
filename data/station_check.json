@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-21T22:09:52Z",
+ "checked": "2026-12-28T23:52:57Z",
  "buoys": {
   "51205": {
    "name_cfg": "Pauwela, Maui",
@@ -19,7 +19,7 @@
     24.475,
     -162.03
    ],
-   "ndbc_last_obs": "2026-12-21T21:50:00Z",
+   "ndbc_last_obs": "2026-12-28T23:20:00Z",
    "in_gfswave_bulletins": true
   },
   "51201": {
@@ -29,8 +29,8 @@
     21.671,
     -158.118
    ],
-   "ndbc_last_obs": "2026-12-21T21:26:00Z",
-   "cdip_last_obs": "2026-12-21T21:30:00Z",
+   "ndbc_last_obs": "2026-12-28T22:56:00Z",
+   "cdip_last_obs": "2026-12-28T23:00:00Z",
    "in_gfswave_bulletins": true
   },
   "51213": {
@@ -51,13 +51,13 @@
     21.323,
     -158.149
    ],
-   "ndbc_last_obs": "2026-12-21T21:30:00Z",
-   "cdip_last_obs": "2026-12-21T20:30:00Z",
+   "ndbc_last_obs": "2026-12-28T23:00:00Z",
+   "cdip_last_obs": "2026-12-28T23:00:00Z",
    "in_gfswave_bulletins": true
   }
  },
  "other": {
-  "gfswave_cycle": "2026-12-21T12:00:00Z",
+  "gfswave_cycle": "2026-12-28T18:00:00Z",
   "gfswave_points_total": 918,
   "gfswave_hawaii_points": [
    "51000",
@@ -84,7 +84,7 @@
    "51213"
   ],
   "coops_1615680": true,
-  "metar_PHOG": "METAR PHOG 212154Z 03019G25KT 10SM FEW030 SCT065 26/19 A3009 RMK AO2 SLP195 T02560189 $",
+  "metar_PHOG": "METAR PHOG 282254Z 03022KT 10SM FEW045 26/17 A3016 RMK AO2 PK WND 02028/2227 SLP217 T02610172 $",
   "ww3_hawaii": {
    "exists": false,
    "time_coverage_end": null,
@@ -95,7 +95,7 @@
    "time_coverage_end": null,
    "variables": []
   },
-  "nws_srf_latest": "2026-12-21T18:20:00+00:00",
+  "nws_srf_latest": "2026-12-28T19:26:00+00:00",
   "meta_oembed_tokenless": true
  }
 }
